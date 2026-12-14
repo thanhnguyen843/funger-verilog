@@ -6,6 +6,7 @@
 //   - Hardware critical strike (6.25% chance via Galois LFSR 4-bit check)
 //   - Lethal Coin-flip execution damage & Disarmed penalty reduction
 //   - 30% Flee failure penalty calculation
+//   - Q8 rule: disarmed enemy never DEFENDs; hero GUARD does not stack on disarm
 // ============================================================================
 
 `timescale 1ns / 1ps
@@ -39,27 +40,15 @@ module damage_alu (
     reg [7:0] eff_dmg_1to2;
     reg [7:0] eff_dmg_2to1;
 
+    // Q8 (a): a disarmed enemy can never DEFEND -> its DEFEND is resolved as ATTACK
+    wire [1:0] p2_act_eff = (enemy_disarmed && (p2_action == `ACTION_DEFEND)) ? `ACTION_ATTACK : p2_action;
+
     always @(*) begin
-        // Fallback defaults if atk is unassigned / 0 (maintains unit testbench compatibility)
-        if (p1_base_atk === 8'hxx || p1_base_atk === 8'hzz || p1_base_atk == 8'd0 || (^p1_base_atk === 1'bx))
-            eff_p1_atk = 8'd20;
-        else
-            eff_p1_atk = p1_base_atk;
-
-        if (p2_base_atk === 8'hxx || p2_base_atk === 8'hzz || p2_base_atk == 8'd0 || (^p2_base_atk === 1'bx))
-            eff_p2_atk = 8'd20;
-        else
-            eff_p2_atk = p2_base_atk;
-
-        if (p1_def === 8'hxx || p1_def === 8'hzz || (^p1_def === 1'bx))
-            eff_p1_def = 8'd0;
-        else
-            eff_p1_def = p1_def;
-
-        if (p2_def === 8'hxx || p2_def === 8'hzz || (^p2_def === 1'bx))
-            eff_p2_def = 8'd0;
-        else
-            eff_p2_def = p2_def;
+        // ATK == 0 falls back to 20 (matches the Python golden model). No X/Z checks (synthesizable only).
+        eff_p1_atk = (p1_base_atk == 8'd0) ? 8'd20 : p1_base_atk;
+        eff_p2_atk = (p2_base_atk == 8'd0) ? 8'd20 : p2_base_atk;
+        eff_p1_def = p1_def;
+        eff_p2_def = p2_def;
 
         // 1. Calculate Base Damage with Bitwise Defense Mitigation: max(2, ATK - (DEF >> 1))
         if (eff_p1_atk > (eff_p2_def >> 1)) begin
@@ -70,7 +59,7 @@ module damage_alu (
         end
 
         // Limb targeting modifier: Head attack gets +50% critical damage multiplier with saturation clamping
-        if (limb_target === `LIMB_HEAD) begin
+        if (limb_target == `LIMB_HEAD) begin
             if ({1'b0, raw_dmg_1to2} + {2'b0, raw_dmg_1to2[7:1]} > 9'd255)
                 raw_dmg_1to2 = 8'd255;
             else
@@ -78,20 +67,20 @@ module damage_alu (
         end
 
         // Archetype Immunities: Spectral immune to physical; Armored deflects standard blades
-        if (enemy_archetype === `ARCHETYPE_SPECTRAL) begin
+        if (enemy_archetype == `ARCHETYPE_SPECTRAL) begin
             raw_dmg_1to2 = 8'd0;
-        end else if (enemy_archetype === `ARCHETYPE_ARMORED) begin
+        end else if (enemy_archetype == `ARCHETYPE_ARMORED) begin
             raw_dmg_1to2 = 8'd2;
         end
 
         // Enemy base damage calculation:
-        if (is_lethal_mode === 1'b1) begin
+        if (is_lethal_mode == 1'b1) begin
             // Coin flip execution: brutal unblockable strike with saturation clamping
             if ({1'b0, eff_p2_atk} + 9'd25 > 9'd255)
                 raw_dmg_2to1 = 8'd255;
             else
                 raw_dmg_2to1 = eff_p2_atk + 8'd25;
-        end else if (enemy_disarmed === 1'b1) begin
+        end else if (enemy_disarmed == 1'b1) begin
             // Both arms severed: enemy reduced to feeble flailing
             raw_dmg_2to1 = (eff_p2_atk >> 2);
             if (raw_dmg_2to1 < 8'd2) raw_dmg_2to1 = 8'd2;
@@ -103,7 +92,7 @@ module damage_alu (
         end
 
         // 2. Hardware Critical Hit Multiplier (6.25% when rng_bits == 4'b1111: 1.5x) with saturation clamping
-        if (rng_bits === 4'b1111 && is_lethal_mode !== 1'b1) begin
+        if (rng_bits == 4'b1111 && is_lethal_mode != 1'b1) begin
             if ({1'b0, raw_dmg_1to2} + {2'b0, raw_dmg_1to2[7:1]} > 9'd255)
                 eff_dmg_1to2 = 8'd255;
             else
@@ -112,7 +101,7 @@ module damage_alu (
             eff_dmg_1to2 = raw_dmg_1to2;
         end
 
-        if (rng_bits === 4'b0000 && is_lethal_mode !== 1'b1) begin
+        if (rng_bits == 4'b0000 && is_lethal_mode != 1'b1) begin
             if ({1'b0, raw_dmg_2to1} + {2'b0, raw_dmg_2to1[7:1]} > 9'd255)
                 eff_dmg_2to1 = 8'd255;
             else
@@ -133,7 +122,7 @@ module damage_alu (
         end
 
         // 4. Action Clash Evaluation Matrix
-        case ({p1_action, p2_action})
+        case ({p1_action, p2_act_eff})
             {`ACTION_ATTACK, `ACTION_ATTACK}: begin
                 // Mutual clash: both take respective damage
                 p1_damage = eff_dmg_2to1;
@@ -149,8 +138,13 @@ module damage_alu (
 
             {`ACTION_DEFEND, `ACTION_ATTACK}: begin
                 // Player guards: incoming damage reduced by 75% (hardware shift: >> 2)
-                p1_damage = (eff_dmg_2to1 >> 2);
-                if (p1_damage == 8'd0 && eff_dmg_2to1 > 8'd0) p1_damage = 8'd1;
+                // Q8 (b): guard does NOT stack on a disarmed enemy (already max(2, atk>>2))
+                if (enemy_disarmed) begin
+                    p1_damage = raw_dmg_2to1;
+                end else begin
+                    p1_damage = (eff_dmg_2to1 >> 2);
+                    if (p1_damage == 8'd0 && eff_dmg_2to1 > 8'd0) p1_damage = 8'd1;
+                end
                 p2_damage = 8'd0;
             end
 

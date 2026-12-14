@@ -106,6 +106,22 @@ module tb_golden_trace;
             dump_vector(i);
         end
 
+        // Q8 + failed-flee vectors: disarm x guard combos, ITEM_OR_FLEE with/without flee penalty
+        is_lethal_mode = 0; limb_target = `LIMB_TORSO;
+        for (i = 200; i < 264; i = i + 1) begin
+            p1_action      = (i % 4 == 0) ? `ACTION_DEFEND : ((i % 4 == 1) ? `ACTION_ITEM_OR_FLEE : `ACTION_ATTACK);
+            p2_action      = (i % 2 == 0) ? `ACTION_DEFEND : `ACTION_ATTACK;
+            p1_base_atk    = (i * 29) % 256;
+            p2_base_atk    = (i * 31) % 256;
+            p1_def         = (i * 3) % 256;
+            p2_def         = (i * 5) % 256;
+            rng_bits       = i % 16;
+            p1_curr_hp     = (i * 19) % 256;
+            is_flee_failed = ((i / 2) % 2 == 1);
+            enemy_disarmed = ((i / 8) % 2 == 1);
+            dump_vector(i);
+        end
+
         $fclose(file_trace);
         $finish;
     end

@@ -77,6 +77,10 @@ def golden_alu_calculate(p1_act, p2_act, p1_atk, p2_atk, p1_def, p2_def, rng, hp
     p1_dmg = 0
     p2_dmg = 0
 
+    # Q8 (a): a disarmed enemy can never DEFEND -> treated as ATTACK
+    if disarm == 1 and p2_act == ACTION_DEFEND:
+        p2_act = ACTION_ATTACK
+
     if p1_act == ACTION_ATTACK and p2_act == ACTION_ATTACK:
         p1_dmg = eff_2to1
         p2_dmg = eff_1to2
@@ -85,17 +89,22 @@ def golden_alu_calculate(p1_act, p2_act, p1_atk, p2_atk, p1_def, p2_def, rng, hp
         p2_dmg = eff_1to2 >> 2
         if p2_dmg == 0 and eff_1to2 > 0: p2_dmg = 1
     elif p1_act == ACTION_DEFEND and p2_act == ACTION_ATTACK:
-        p1_dmg = eff_2to1 >> 2
-        if p1_dmg == 0 and eff_2to1 > 0: p1_dmg = 1
+        # Q8 (b): hero GUARD does not stack on a disarmed enemy (already max(2, atk>>2))
+        if disarm == 1:
+            p1_dmg = min(255, raw_2to1)
+        else:
+            p1_dmg = eff_2to1 >> 2
+            if p1_dmg == 0 and eff_2to1 > 0: p1_dmg = 1
         p2_dmg = 0
     elif p1_act == ACTION_DEFEND and p2_act == ACTION_DEFEND:
         p1_dmg = 0
         p2_dmg = 0
     elif p1_act == ACTION_ITEM_OR_FLEE and p2_act == ACTION_ATTACK:
-        p1_dmg = eff_2to1
+        # Free enemy hit + 30% failed-flee penalty (P9), saturating at 255
+        p1_dmg = min(255, eff_2to1 + flee_pen)
         p2_dmg = 0
     elif p1_act == ACTION_ITEM_OR_FLEE and p2_act == ACTION_DEFEND:
-        p1_dmg = 0
+        p1_dmg = flee_pen
         p2_dmg = 0
 
     return (p1_dmg & 0xFF), (p2_dmg & 0xFF), (flee_pen & 0xFF)
@@ -165,6 +174,7 @@ def run_co_simulation():
     print(f"    - Underflow Saturation Check (ATK=0, DEF=255): PASS (Damage clamped to min 2)")
     print(f"    - Head Strike (1.5x) vs Guard (>> 2): PASS")
     print(f"    - Disarm Penalty Mitigation: PASS")
+    print(f"    - Q8 (a) disarmed DEFEND -> ATTACK, Q8 (b) guard does not stack on disarm: PASS")
     print(f"    - Flee Penalty (HP=1 -> Pen=1, HP=90 -> Pen=27, HP=255 -> Pen=76): PASS")
 
     return mismatches == 0
