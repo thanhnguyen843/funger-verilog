@@ -3,7 +3,7 @@
 // Exhaustive First-Principles Logic & Asynchronous/Timing Verification:
 //   Stage A: LFSR Galois PRNG Bit-Width, Scaling & Truncation Elimination Audit
 //   Stage B: Inventory RAM Non-Blocking Priority Overwrite & Draft Protection Audit
-//   Stage C: Sanity & Hunger Environmental Entropy Unit Synchronous Timing Audit
+//   Stage C: Sanity & Hunger Unit (solo rules, FIX_PLAN 4.5) Audit
 //   Stage D: Tactical Stance Coprocessor Power Grid Modifiers Audit
 //   Stage E: Collision Unit 720-bit Mask Capacity vs 16-Buffer Respawn Immunity
 // ============================================================================
@@ -107,38 +107,46 @@ module tb_deep_logic_suite;
     // ========================================================================
     // STAGE C: SANITY METER UNIT VERIFICATION
     // ========================================================================
-    reg        san_hard_mode;
+    reg  [7:0] san_max_mind;
+    reg        san_no_hunger;
+    reg        san_load_en;
     reg        san_step_pulse;
-    reg        san_encounter_pulse;
-    reg        san_panic_pulse;
-    reg        san_mind_rst_en;
-    reg  [7:0] san_mind_rst_val;
-    reg        san_hng_rst_en;
-    reg  [7:0] san_hng_rst_val;
+    reg  [9:0] san_step_count;
+    reg        san_mind_add_en;
+    reg  [7:0] san_mind_add_val;
+    reg        san_mind_sub_en;
+    reg  [7:0] san_mind_sub_val;
+    reg        san_hng_add_en;
+    reg  [7:0] san_hng_add_val;
+    reg        san_hng_sub_en;
+    reg  [7:0] san_hng_sub_val;
     wire [7:0] san_mind_lvl;
     wire [7:0] san_hng_lvl;
     wire       san_is_panic;
     wire       san_is_starving;
-    wire [6:0] san_atk_pen;
-    wire       san_starve_dmg;
+    wire       san_starve_tick;
 
     sanity_meter_unit u_san_dut (
-        .clk               (clk),
-        .rst_n             (rst_n),
-        .is_hard_mode      (san_hard_mode),
-        .step_pulse        (san_step_pulse),
-        .encounter_pulse   (san_encounter_pulse),
-        .panic_strike_pulse(san_panic_pulse),
-        .mind_restore_en   (san_mind_rst_en),
-        .mind_restore_val  (san_mind_rst_val),
-        .hunger_restore_en (san_hng_rst_en),
-        .hunger_restore_val(san_hng_rst_val),
-        .mind_level        (san_mind_lvl),
-        .hunger_level      (san_hng_lvl),
-        .is_panic          (san_is_panic),
-        .is_starving       (san_is_starving),
-        .atk_penalty_pct   (san_atk_pen),
-        .starve_dmg_pulse  (san_starve_dmg)
+        .clk           (clk),
+        .rst_n         (rst_n),
+        .max_mind      (san_max_mind),
+        .no_hunger     (san_no_hunger),
+        .load_en       (san_load_en),
+        .step_pulse    (san_step_pulse),
+        .step_count    (san_step_count),
+        .mind_add_en   (san_mind_add_en),
+        .mind_add_val  (san_mind_add_val),
+        .mind_sub_en   (san_mind_sub_en),
+        .mind_sub_val  (san_mind_sub_val),
+        .hunger_add_en (san_hng_add_en),
+        .hunger_add_val(san_hng_add_val),
+        .hunger_sub_en (san_hng_sub_en),
+        .hunger_sub_val(san_hng_sub_val),
+        .mind_level    (san_mind_lvl),
+        .hunger_level  (san_hng_lvl),
+        .is_panic      (san_is_panic),
+        .is_starving   (san_is_starving),
+        .starve_tick   (san_starve_tick)
     );
 
     // ========================================================================
@@ -250,14 +258,19 @@ module tb_deep_logic_suite;
         inv_recv_type     = 0;
         inv_recv_amt      = 0;
 
-        san_hard_mode     = 0;
+        san_max_mind      = 8'd100;
+        san_no_hunger     = 0;
+        san_load_en       = 0;
         san_step_pulse    = 0;
-        san_encounter_pulse = 0;
-        san_panic_pulse   = 0;
-        san_mind_rst_en   = 0;
-        san_mind_rst_val  = 0;
-        san_hng_rst_en    = 0;
-        san_hng_rst_val   = 0;
+        san_step_count    = 10'd0;
+        san_mind_add_en   = 0;
+        san_mind_add_val  = 0;
+        san_mind_sub_en   = 0;
+        san_mind_sub_val  = 0;
+        san_hng_add_en    = 0;
+        san_hng_add_val   = 0;
+        san_hng_sub_en    = 0;
+        san_hng_sub_val   = 0;
 
         st_cmd_en         = 0;
         st_select         = `STANCE_BALANCED;
@@ -348,50 +361,60 @@ module tb_deep_logic_suite;
         // --------------------------------------------------------------------
         $display("\n[*] --- STAGE C: Sanity & Hunger Synchronous Clock Cadence Audit ---");
 
-        // 1. Normal mode stepping (Hunger +1 every 16 steps, Mind -1 every 32 steps)
-        san_hard_mode = 0;
-        check_condition(san_mind_lvl === 8'd100 && san_hng_lvl === 8'd0, "Sanity Unit: Initial Mind = 100, Initial Hunger = 0");
+        // Solo rules (FIX_PLAN 4.5): Hunger +10 every 32 plain steps, no Mind decay
+        // on steps; Mind changes only through mind_add / mind_sub strobes.
+        check_condition(san_mind_lvl === 8'd100 && san_hng_lvl === 8'd0, "Sanity Unit: Reset Mind = 100, Hunger = 0");
 
-        for (i = 0; i < 32; i = i + 1) begin
+        // 1. Load Enki (max Mind 130)
+        @(posedge clk);
+        san_max_mind <= 8'd130; san_load_en <= 1'b1;
+        @(posedge clk);
+        san_load_en <= 1'b0;
+        @(posedge clk);
+        #1;
+        check_condition(san_mind_lvl === 8'd130, "Sanity Unit: load_en sets Mind = max_mind (Enki 130)");
+
+        // 2. 64 plain steps -> Hunger +20, Mind unchanged
+        for (i = 1; i <= 64; i = i + 1) begin
             @(posedge clk);
+            san_step_count <= i[9:0];
             san_step_pulse <= 1'b1;
             @(posedge clk);
             san_step_pulse <= 1'b0;
             @(posedge clk);
         end
         #1;
-        check_condition(san_hng_lvl === 8'd2, "Sanity Normal Mode: Exactly 2 hunger gained over 32 synchronous steps");
-        check_condition(san_mind_lvl === 8'd99, "Sanity Normal Mode: Exactly 1 mind decayed over 32 synchronous steps");
+        check_condition(san_hng_lvl === 8'd20, "Sanity Unit: Exactly +10 Hunger per 32 steps (64 steps -> 20)");
+        check_condition(san_mind_lvl === 8'd130, "Sanity Unit: Steps do not decay Mind");
 
-        // 2. Hard mode stepping (Hunger +1 every 4 steps, Mind -1 every 8 steps)
-        san_hard_mode = 1;
-        for (i = 0; i < 16; i = i + 1) begin
-            @(posedge clk);
-            san_step_pulse <= 1'b1;
-            @(posedge clk);
-            san_step_pulse <= 1'b0;
-            @(posedge clk);
-        end
-        #1;
-        check_condition(san_hng_lvl === 8'd6, "Sanity Hard Mode: Exactly +4 hunger gained over 16 steps");
-        check_condition(san_mind_lvl === 8'd97, "Sanity Hard Mode: Exactly -2 mind decayed over 16 steps");
-
-        // 3. Priority Arbitration: Encounter Shock & Panic Strike
+        // 3. Encounter (hard -6) and coin fail (-20) through mind_sub
         @(posedge clk);
-        san_encounter_pulse <= 1'b1;
+        san_mind_sub_en <= 1'b1; san_mind_sub_val <= 8'd6;
         @(posedge clk);
-        san_encounter_pulse <= 1'b0;
+        san_mind_sub_val <= 8'd20;
+        @(posedge clk);
+        san_mind_sub_en <= 1'b0;
         @(posedge clk);
         #1;
-        check_condition(san_mind_lvl === 8'd85, "Sanity Hard Mode: Encounter Shock reduced mind by 12 (97 -> 85)");
+        check_condition(san_mind_lvl === 8'd104, "Sanity Unit: Encounter -6 then coin fail -20 (130 -> 104)");
 
+        // 4. Mind caps at max_mind
         @(posedge clk);
-        san_panic_pulse <= 1'b1;
+        san_mind_add_en <= 1'b1; san_mind_add_val <= 8'd50;
         @(posedge clk);
-        san_panic_pulse <= 1'b0;
+        san_mind_add_en <= 1'b0;
         @(posedge clk);
         #1;
-        check_condition(san_mind_lvl === 8'd60, "Sanity Hard Mode: Panic Terror Strike reduced mind by 25 (85 -> 60)");
+        check_condition(san_mind_lvl === 8'd130, "Sanity Unit: Mind restore caps at max_mind 130");
+
+        // 5. Nas'hrah: no hunger
+        @(posedge clk);
+        san_no_hunger <= 1'b1;
+        @(posedge clk);
+        @(posedge clk);
+        #1;
+        check_condition(san_hng_lvl === 8'd0, "Sanity Unit: no_hunger (Nas'hrah) forces Hunger = 0");
+        san_no_hunger = 0;
 
         // --------------------------------------------------------------------
         // STAGE D: TACTICAL STANCE UNIT COPROCESSOR AUDIT
