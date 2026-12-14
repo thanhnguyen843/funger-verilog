@@ -22,9 +22,7 @@ module tb_play;
     always #5 clk = ~clk;
 
     // Submodules (ROM Databases & UI Peripheral)
-    terminal_ui   ui();
-    character_rom char_db(.char_id(4'd1), .is_hard_mode(1'b0), .char_hp(), .char_atk(), .char_def(), .char_name(), .char_class());
-    map_rom       map_db(.in_x(32'sd0), .in_y(32'sd0), .out_tile());
+    `include "terminal_ui_tasks.vh"
 
     reg  [5:0] mon_lookup_id;
     reg        mon_lookup_elite;
@@ -631,7 +629,7 @@ module tb_play;
             pouch_status_msg = 0;
 
             while (pouch_open && game_running) begin
-                ui.render_solo_pouch_screen(
+                render_solo_pouch_screen(
                     pouch_cursor, is_hard_mode,
                     hero_id, hero_hp, hero_max, hero_mind, hero_max_mind,
                     hero_hunger, hero_tox, hero_max_tox, hero_atk, hero_def,
@@ -847,11 +845,11 @@ module tb_play;
 
         while (!onboard_done) begin
             if (onboard_state == 2'd0)
-                ui.render_title_screen(title_cursor);
+                render_title_screen(title_cursor);
             else if (onboard_state == 2'd1)
-                ui.render_difficulty_select_screen(diff_cursor);
+                render_difficulty_select_screen(diff_cursor);
             else
-                ui.render_solo_select_screen(solo_sel_id, diff_cursor);
+                render_solo_select_screen(solo_sel_id, diff_cursor);
             $fflush();
 
             scan_ret = $fscanf(32'h80000000, "%s", str_input);
@@ -931,7 +929,7 @@ module tb_play;
 
         // Initialize Solo Hero Dossier & Hardware RAM
         hero_id = solo_sel_id;
-        ui.get_solo_hero_dossier(
+        get_solo_hero_dossier(
             hero_id, is_hard_mode,
             hero_max, hero_atk, hero_def, hero_dodge, hero_max_tox, hero_bag_cap,
             hero_name, hero_role, dummy_pr, dummy_mr, hero_trait_s, hero_buff_s, dummy_a1, dummy_a2
@@ -969,7 +967,7 @@ module tb_play;
 
         // 4. MAIN LABYRINTH EXPLORATION LOOP
         while (game_running && !game_victory && !game_over) begin
-            ui.render_solo_map_screen(
+            render_solo_map_screen(
                 is_hard_mode, player_x, player_y,
                 step_count, monsters_defeated_count,
                 hero_id, hero_hp, hero_max, hero_mind, hero_hunger,
@@ -987,7 +985,7 @@ module tb_play;
             if (cmd_char == "q" || cmd_char == "Q") begin
                 game_running = 1'b0;
             end else if (cmd_char == "g" || cmd_char == "G") begin
-                ui.render_guide_modal_screen();
+                render_guide_modal_screen();
                 wait_any_key();
                 map_log_msg = "[GUIDE]: Returned to dungeon exploration.";
             end else if (cmd_char == "i" || cmd_char == "I") begin
@@ -1001,7 +999,7 @@ module tb_play;
                 target_y    = col_next_y;
                 target_tile = col_dest_tile;
                 target_idx  = target_x + (target_y * `MAP_WIDTH);
-                ui.solo_tile_obstacle(target_x, target_y, obs_tile);
+                solo_tile_obstacle(target_x, target_y, obs_tile);
 
                 if (col_blocked) begin
                     map_log_msg = "[COLLISION]: Solid damp stone wall obstructs your path.";
@@ -1088,23 +1086,23 @@ module tb_play;
                             if (r_roll < 35) begin
                                 bag_keys = bag_keys + 1;
                                 hw_sync_item_receive(`ITEM_KEY, 8'd1);
-                                ui.render_chest_open_screen(1'b0, "Runic Dungeon Key", 8'd1);
-                                ui.notify_receive_item("Ancient Vault Chest", "Dungeon Key", 8'd1);
+                                render_chest_open_screen(1'b0, "Runic Dungeon Key", 8'd1);
+                                notify_receive_item("Ancient Vault Chest", "Dungeon Key", 8'd1);
                                 $sformat(map_log_msg, "[VAULT]: Looted Runic Dungeon Key (%0d/3) from chest (%0d,%0d)!", bag_keys, target_x, target_y);
                             end else if (r_roll < 65) begin
                                 bag_bread = bag_bread + 2; bag_meat = bag_meat + 1;
-                                ui.render_chest_open_screen(1'b0, "Moldy Bread x2 & Dried Meat x1", 8'd3);
-                                ui.notify_receive_item("Ancient Vault Chest", "Moldy Bread x2 & Dried Meat x1", 8'd3);
+                                render_chest_open_screen(1'b0, "Moldy Bread x2 & Dried Meat x1", 8'd3);
+                                notify_receive_item("Ancient Vault Chest", "Moldy Bread x2 & Dried Meat x1", 8'd3);
                                 $sformat(map_log_msg, "[CHEST]: Looted +2 Moldy Bread & +1 Dried Meat at (%0d,%0d).", target_x, target_y);
                             end else if (r_roll < 85) begin
                                 bag_herb = bag_herb + 1; hw_sync_item_receive(`ITEM_MARIJUANA, 8'd1); bag_vial = bag_vial + 1;
-                                ui.render_chest_open_screen(1'b0, "Medicinal Herb & Alchemical Vial", 8'd2);
-                                ui.notify_receive_item("Ancient Vault Chest", "Medicinal Herb & Alchemical Vial", 8'd2);
+                                render_chest_open_screen(1'b0, "Medicinal Herb & Alchemical Vial", 8'd2);
+                                notify_receive_item("Ancient Vault Chest", "Medicinal Herb & Alchemical Vial", 8'd2);
                                 $sformat(map_log_msg, "[CHEST]: Looted +1 Medicinal Herb & +1 Alchemical Vial at (%0d,%0d).", target_x, target_y);
                             end else begin
                                 bag_poppy = bag_poppy + 2; hw_sync_item_receive(`ITEM_POPPY, 8'd2);
-                                ui.render_chest_open_screen(1'b0, "White Poppy Flowers", 8'd2);
-                                ui.notify_receive_item("Ancient Vault Chest", "Poppy Flower x2", 8'd2);
+                                render_chest_open_screen(1'b0, "White Poppy Flowers", 8'd2);
+                                notify_receive_item("Ancient Vault Chest", "Poppy Flower x2", 8'd2);
                                 $sformat(map_log_msg, "[CHEST]: Looted +2 White Poppy Flowers at (%0d,%0d).", target_x, target_y);
                             end
                             $write("  \033[1;33m>> Press [Enter] to collect supplies and continue: \033[0m\033[K\033[J");
@@ -1159,7 +1157,7 @@ module tb_play;
                     foe_half_atk_debuff    = 1'b0;
                     girl_100_dodge         = 1'b0;
                     scent_dodge_turns      = 3'd0;
-                    ui.get_mon_card_meta(cur_enemy_id, cur_enemy_arch, cur_enemy_short_name, dummy_arch_s, dummy_m_trait);
+                    get_mon_card_meta(cur_enemy_id, cur_enemy_arch, cur_enemy_short_name, dummy_arch_s, dummy_m_trait);
                     $sformat(combat_log_msg, "Battle initiated! %0s confronts #%-2d %0s!", hero_name, cur_enemy_id, cur_enemy_short_name);
                 end else begin
                     player_x = target_x; player_y = target_y; step_count = step_count + 1;
@@ -1198,7 +1196,7 @@ module tb_play;
             // 5. POKEMON-STYLE SOLO COMBAT LOOP (HIERARCHICAL W/S + ENTER)
             // ================================================================
             while (in_combat && !game_over) begin
-                ui.render_solo_combat_screen(
+                render_solo_combat_screen(
                     is_hard_mode, combat_turn, cmenu_mode, menu_cursor,
                     hero_id, hero_hp, hero_max, hero_mind, hero_max_mind,
                     hero_hunger, hero_tox, hero_max_tox, hero_atk, hero_def,
@@ -1260,7 +1258,7 @@ module tb_play;
                                 end else begin
                                     action_taken     = 1'b1;
                                     hero_is_guarding = 1'b1;
-                                    $sformat(combat_log_msg, "%0s raises guard! Incoming damage reduced by 70%%!", hero_name);
+                                    $sformat(combat_log_msg, "%0s raises guard! Incoming damage reduced by 75%%!", hero_name);
                                 end
                             end else if (menu_cursor == 3'd2) begin
                                 cmenu_mode  = 2'd2;
@@ -1420,7 +1418,7 @@ module tb_play;
                                         if (menu_cursor == 3'd0 && hero_mind >= 8'd10) begin
                                             apply_mind_delta(-10); hero_is_guarding = 1'b1;
                                             hw_sync_hero_hp(({1'b0, hero_hp} + 8'd15 > {1'b0, hero_max}) ? hero_max : (hero_hp + 8'd15));
-                                            combat_log_msg = "DEFENSE STANCE! (-10 Mind) Iron Vow (-70% DMG next hit & +15 HP)!";
+                                            combat_log_msg = "DEFENSE STANCE! (-10 Mind) Iron Vow (-75% DMG next hit & +15 HP)!";
                                             action_taken = 1'b1;
                                         end else if (menu_cursor == 3'd1 && hero_mind >= 8'd20) begin
                                             apply_mind_delta(-20);
@@ -1647,7 +1645,7 @@ module tb_play;
                                     coin_cursor    = 1'b0;
                                     coin_confirmed = 1'b0;
                                     while (!coin_confirmed && game_running) begin
-                                        ui.render_coin_flip_prompt(coin_cursor, cur_enemy_short_name, "LETHAL CLEAVE");
+                                        render_coin_flip_prompt(coin_cursor, cur_enemy_short_name, "LETHAL CLEAVE");
                                         $fflush();
                                         scan_ret = $fscanf(32'h80000000, "%s", str_input);
                                         if (scan_ret <= 0) begin
@@ -1669,10 +1667,10 @@ module tb_play;
                                     step_rng;
                                     r_roll = hw_rand_50;
                                     $write("\033[H");
-                                    ui.render_coin_animation(coin_selected, r_roll[0]);
+                                    render_coin_animation(coin_selected, r_roll[0]);
                                     if (coin_selected == r_roll[0]) begin
                                         cur_enemy_hp = (cur_enemy_hp > 20) ? (cur_enemy_hp - 20) : 0;
-                                        ui.notify_coin_result(1'b1, hero_name, 8'd20, hero_hp, hero_max, hero_mind);
+                                        notify_coin_result(1'b1, hero_name, 8'd20, hero_hp, hero_max, hero_mind);
                                         $sformat(combat_log_msg, "[COIN PARRY!]: %0s deflected lethal cleave & countered +20 DMG!", hero_name);
                                     end else begin
                                         hw_sync_panic_pulse();
@@ -1680,7 +1678,7 @@ module tb_play;
                                         hw_calc_enemy_retaliation(1'b1, hero_is_guarding, calc_dmg);
                                         hw_sync_hero_hp((hero_hp > calc_dmg) ? (hero_hp - calc_dmg) : 8'd0);
                                         if (hero_id != 4'd8) hero_has_bleed = 1'b1;
-                                        ui.notify_coin_result(1'b0, hero_name, calc_dmg[7:0], hero_hp, hero_max, hero_mind);
+                                        notify_coin_result(1'b0, hero_name, calc_dmg[7:0], hero_hp, hero_max, hero_mind);
                                         $sformat(combat_log_msg, "[COIN FAILED!]: Took -%0d DMG, -20 Mind & Bleeding!", calc_dmg);
                                     end
                                     $write("  \033[1;33m>> Press [Enter] to continue combat: \033[0m\033[K\033[J");
@@ -1738,27 +1736,27 @@ module tb_play;
                         if (cur_enemy_drops_key && bag_keys < 8'd3) begin
                             bag_keys = bag_keys + 1;
                             hw_sync_item_receive(`ITEM_KEY, 8'd1);
-                            ui.notify_receive_item("Gatekeeper Boss Bounty (Guaranteed Key)", "Dungeon Key", 8'd1);
+                            notify_receive_item("Gatekeeper Boss Bounty (Guaranteed Key)", "Dungeon Key", 8'd1);
                         end else if (cur_enemy_is_elite || cur_enemy_id == 6'd23) begin
                             if (r_roll < 60 && bag_keys < 8'd3) begin
                                 bag_keys = bag_keys + 1;
                                 hw_sync_item_receive(`ITEM_KEY, 8'd1);
-                                ui.notify_receive_item("Elite Adversary Remains (60% Drop)", "Dungeon Key", 8'd1);
+                                notify_receive_item("Elite Adversary Remains (60% Drop)", "Dungeon Key", 8'd1);
                             end
                             bag_meat = bag_meat + 1; bag_vial = bag_vial + 1;
-                            ui.notify_receive_item("Elite Adversary Bounty", "Dried Meat x1 & Alchemical Vial x1", 8'd2);
+                            notify_receive_item("Elite Adversary Bounty", "Dried Meat x1 & Alchemical Vial x1", 8'd2);
                         end else begin
                             if (r_roll < 25 && bag_keys < 8'd3) begin
                                 bag_keys = bag_keys + 1;
                                 hw_sync_item_receive(`ITEM_KEY, 8'd1);
-                                ui.notify_receive_item("Monster Remains (25% Drop)", "Dungeon Key", 8'd1);
+                                notify_receive_item("Monster Remains (25% Drop)", "Dungeon Key", 8'd1);
                             end else if (r_roll < 60) begin
                                 bag_bread = bag_bread + 1;
-                                ui.notify_receive_item("Monster Bounty", "Moldy Bread", 8'd1);
+                                notify_receive_item("Monster Bounty", "Moldy Bread", 8'd1);
                             end else begin
                                 bag_poppy = bag_poppy + 1;
                                 hw_sync_item_receive(`ITEM_POPPY, 8'd1);
-                                ui.notify_receive_item("Monster Bounty", "Poppy Flower", 8'd1);
+                                notify_receive_item("Monster Bounty", "Poppy Flower", 8'd1);
                             end
                         end
 
@@ -1770,7 +1768,7 @@ module tb_play;
                                 (monsters_defeated_count >= 8 && bag_keys <= 2)) begin
                                 bag_keys = bag_keys + 1;
                                 hw_sync_item_receive(`ITEM_KEY, 8'd1);
-                                ui.notify_receive_item("Labyrinth Guarantee (Pity Safety Net)", "Dungeon Key", 8'd1);
+                                notify_receive_item("Labyrinth Guarantee (Pity Safety Net)", "Dungeon Key", 8'd1);
                             end
                         end
 
@@ -1785,11 +1783,11 @@ module tb_play;
 
         // 6. END-GAME SCREENS
         if (game_victory) begin
-            ui.render_solo_victory_screen(is_hard_mode, hero_id, hero_hp, hero_max, hero_mind, step_count, monsters_defeated_count, chests_looted_count);
+            render_solo_victory_screen(is_hard_mode, hero_id, hero_hp, hero_max, hero_mind, step_count, monsters_defeated_count, chests_looted_count);
             $fflush();
             wait_any_key();
         end else if (game_over) begin
-            ui.render_solo_game_over_screen(hero_id, is_hard_mode, killer_name);
+            render_solo_game_over_screen(hero_id, is_hard_mode, killer_name);
             $fflush();
             wait_any_key();
         end

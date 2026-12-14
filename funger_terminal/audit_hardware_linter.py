@@ -73,7 +73,7 @@ def run_iverilog_strict_lint():
     print("[*] Running strict compiler linting (iverilog -Wall -g2012)...")
     src_files = glob.glob("funger_terminal/src/*.v")
     cmd = [
-        "iverilog", "-Wall", "-g2012", "-I", "funger_terminal/src",
+        "iverilog", "-Wall", "-g2012", "-I", "funger_terminal/src", "-I", "funger_terminal/sim",
         "-o", "funger_terminal/sim/lint_check.out",
         "funger_terminal/tb/tb_play.v"
     ] + src_files

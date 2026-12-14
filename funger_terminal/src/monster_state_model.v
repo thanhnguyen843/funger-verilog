@@ -6,7 +6,7 @@
 // Designed for Academic Defense (Zero Gore, Zero Blood, Pure Architecture):
 //   - 2'b00 (0): NORMAL   - Phosphor White (#FFFFFF), upright wielding posture
 //   - 2'b01 (1): INJURED  - Technical Amber (#FFAA28), disarmed & crouched/crawling
-//   - 2'b10 (2): DEAD     - Deactivated Ash Gray (#6E7378), decapitated & neutralized
+//   - 2'b10 (2): DEAD     - Deactivated Ash Gray (0x6E7378), decapitated & neutralized
 //
 // Hardware Principles:
 //   - 0 non-power-of-2 divisions/modulos (100% compliant with TS. Nguyễn Đình Hãn)
@@ -35,7 +35,7 @@ module monster_state_model (
     // ------------------------------------------------------------------------
     // Postural Row-Shift Mapping:
     // In INJURED state (2'b01), taller monsters crouch by 4 rows.
-    // For low-profile monsters (#18 and #19, height 12), we keep query_row = row
+    // For low-profile monsters (ID 18 and ID 19, height 12), we keep query_row = row
     // so their bottom anatomy does not get pushed outside the rendering box.
     // ------------------------------------------------------------------------
     reg [4:0] query_row;
@@ -128,7 +128,7 @@ module monster_state_model (
             // STATE 1: INJURED (Phosphor White Body with Amber Fracture Joints)
             // ================================================================
             2'b01: begin
-                // --- SPECIAL HANDLING: MONSTER #18 (Shadow Slug / Iron Ant, 17x12) ---
+                // --- SPECIAL HANDLING: MONSTER ID 18 (Shadow Slug / Iron Ant, 17x12) ---
                 if (monster_id == 6'd18) begin
                     // Tước đứt râu/anten phải: col 4..7, row 0..2
                     if (col >= 5'd4 && col <= 5'd7 && row <= 5'd2) begin
@@ -154,7 +154,7 @@ module monster_state_model (
                         r = 8'd0; g = 8'd0; b = 8'd0;
                     end
                 end
-                // --- SPECIAL HANDLING: MONSTER #19 (Dark Construct / Two-Eyed Slug, 23x12) ---
+                // --- SPECIAL HANDLING: MONSTER ID 19 (Dark Construct / Two-Eyed Slug, 23x12) ---
                 else if (monster_id == 6'd19) begin
                     // Bắn vỡ lõi năng lượng / tháp mắt bên phải: col 5..9, row 0..4
                     if (col >= 5'd5 && col <= 5'd9 && row <= 5'd4) begin
@@ -224,7 +224,7 @@ module monster_state_model (
             // STATE 2: DEAD (Deactivated Ash Gray, Decapitated, Neutralized)
             // ================================================================
             2'b10: begin
-                // --- SPECIAL HANDLING: MONSTER #18 (Shadow Slug, 17x12) ---
+                // --- SPECIAL HANDLING: MONSTER ID 18 (Shadow Slug, 17x12) ---
                 if (monster_id == 6'd18) begin
                     // Râu và đầu bị tiêu biến: row <= 3
                     if (row <= 5'd3) begin
@@ -234,13 +234,13 @@ module monster_state_model (
                         pixel_val = 1'b1;
                         r         = 8'd110;
                         g         = 8'd115;
-                        b         = 8'd120; // Deactivated Ash Gray (#6E7378)
+                        b         = 8'd120; // Deactivated Ash Gray (0x6E7378)
                     end else begin
                         pixel_val = 1'b0;
                         r = 8'd0; g = 8'd0; b = 8'd0;
                     end
                 end
-                // --- SPECIAL HANDLING: MONSTER #19 (Dark Construct, 23x12) ---
+                // --- SPECIAL HANDLING: MONSTER ID 19 (Dark Construct, 23x12) ---
                 else if (monster_id == 6'd19) begin
                     // Cả 2 tháp mắt / lõi năng lượng bị phá hủy: col <= 9 && row <= 5
                     if (col <= 5'd9 && row <= 5'd5) begin
@@ -250,7 +250,7 @@ module monster_state_model (
                         pixel_val = 1'b1;
                         r         = 8'd110;
                         g         = 8'd115;
-                        b         = 8'd120; // Deactivated Ash Gray (#6E7378)
+                        b         = 8'd120; // Deactivated Ash Gray (0x6E7378)
                     end else begin
                         pixel_val = 1'b0;
                         r = 8'd0; g = 8'd0; b = 8'd0;
@@ -268,7 +268,7 @@ module monster_state_model (
                         pixel_val = 1'b1;
                         r         = 8'd110;
                         g         = 8'd115;
-                        b         = 8'd120; // Deactivated Ash Gray (#6E7378)
+                        b         = 8'd120; // Deactivated Ash Gray (0x6E7378)
                     end else begin
                         pixel_val = 1'b0;
                         r = 8'd0; g = 8'd0; b = 8'd0;

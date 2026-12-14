@@ -36,7 +36,7 @@ def main():
     # Ensure fuzz_sim.out is compiled on the fly
     src_files = [os.path.join("funger_terminal/src", f) for f in os.listdir("funger_terminal/src") if f.endswith(".v")]
     compile_fuzz = [
-        "iverilog", "-g2012", "-Ifunger_terminal/src",
+        "iverilog", "-g2012", "-Ifunger_terminal/src", "-Ifunger_terminal/sim",
         "-o", "funger_terminal/sim/fuzz_sim.out",
         "funger_terminal/tb/tb_fsm_fuzzer.v"
     ] + src_files
@@ -44,7 +44,7 @@ def main():
 
     # Ensure deep_test.out is compiled on the fly
     compile_deep = [
-        "iverilog", "-g2012", "-Ifunger_terminal/src",
+        "iverilog", "-g2012", "-Ifunger_terminal/src", "-Ifunger_terminal/sim",
         "-o", "funger_terminal/sim/deep_test.out",
         "funger_terminal/tb/tb_deep_logic_suite.v"
     ] + src_files
@@ -52,7 +52,7 @@ def main():
 
     # Ensure chaos_test.out is compiled on the fly
     compile_chaos = [
-        "iverilog", "-g2012", "-Ifunger_terminal/src",
+        "iverilog", "-g2012", "-Ifunger_terminal/src", "-Ifunger_terminal/sim",
         "-o", "funger_terminal/sim/chaos_test.out",
         "funger_terminal/tb/tb_adversarial_chaos.v"
     ] + src_files

@@ -52,7 +52,7 @@ def compile_tb(tb_filename, out_filename, extra_srcs=None):
     out_path = os.path.join(SIM_DIR, out_filename)
     srcs = extra_srcs if extra_srcs is not None else get_all_src_files()
     cmd = [
-        "iverilog", "-Wall", "-g2012", "-I", SRC_DIR,
+        "iverilog", "-Wall", "-g2012", "-I", SRC_DIR, "-I", SIM_DIR,
         "-o", out_path, tb_path,
     ] + srcs
     res = subprocess.run(cmd, cwd=FUNGER_DIR, capture_output=True, text=True)

@@ -6,34 +6,13 @@
 // ============================================================================
 
 `timescale 1ns / 1ps
+`include "battle_defs.vh"
 
 module tb_show_monsters;
 
     // Databases & Routers
-    character_rom u_char_rom(.char_id(4'd1), .is_hard_mode(1'b0), .char_hp(), .char_atk(), .char_def(), .char_name(), .char_class());
-    monster_rom   u_mon_rom(.monster_id(6'd1), .is_elite(1'b0), .base_hp(), .base_atk(), .base_def(), .spawn_weight(), .is_default_elite());
-    sprite_router u_router();
+    `include "terminal_ui_tasks.vh"
 
-    // ------------------------------------------------------------------------
-    // Half-block ANSI pixel printer
-    // ------------------------------------------------------------------------
-    task print_hb_pixel;
-        input        tt;
-        input [7:0]  rt, gt, bt;
-        input        tb;
-        input [7:0]  rb, gb, bb;
-        begin
-            if (!tt && !tb) begin
-                $write("\033[38;2;%0d;%0d;%0dm\033[48;2;%0d;%0d;%0dm\342\226\200\033[0m", rt, gt, bt, rb, gb, bb);
-            end else if (!tt && tb) begin
-                $write("\033[0m\033[38;2;%0d;%0d;%0dm\342\226\200\033[0m", rt, gt, bt);
-            end else if (tt && !tb) begin
-                $write("\033[0m\033[38;2;%0d;%0d;%0dm\342\226\204\033[0m", rb, gb, bb);
-            end else begin
-                $write(" ");
-            end
-        end
-    endtask
 
     // ------------------------------------------------------------------------
     // Health bar printer with solid blocks
@@ -127,9 +106,9 @@ module tb_show_monsters;
         reg [23:0]  pt_rgb, pb_rgb;
         reg [639:0] lore1, lore2;
         begin
-            u_mon_rom.get_monster(mid, 1'b0, nhp, natk, ndef, weight, def_elite);
-            u_mon_rom.get_monster(mid, 1'b1, ehp, eatk, edef, weight, dummy_el);
-            u_router.get_monster_dim(mid, mw, mh);
+            ui_lookup_monster(mid, 1'b0, nhp, natk, ndef, weight, def_elite);
+            ui_lookup_monster(mid, 1'b1, ehp, eatk, edef, weight, dummy_el);
+            ui_get_monster_dim(mid, mw, mh);
             get_monster_lore(mid, lore1, lore2);
 
             // 13 half-block lines (= 26 pixel rows)
@@ -137,7 +116,7 @@ module tb_show_monsters;
                 // Left: Monster Sprite Canvas (28 chars wide)
                 for (c = 0; c < 28; c = c + 1) begin
                     if (c < mw && lp * 2 < mh) begin
-                        u_router.sample_monster_pixel(mid, lp*2, lp*2+1, c, pt, pt_rgb, pb, pb_rgb);
+                        ui_sample_monster_pixel(mid, lp*2, lp*2+1, c, pt, pt_rgb, pb, pb_rgb);
                         print_hb_pixel(pt, pt_rgb[23:16], pt_rgb[15:8], pt_rgb[7:0],
                                        pb, pb_rgb[23:16], pb_rgb[15:8], pb_rgb[7:0]);
                     end else begin
@@ -167,7 +146,7 @@ module tb_show_monsters;
                                 $write("\033[1;34m| \033[42;1;30m[STANDARD]\033[0m   \033[1;33m#%02d ", mid);
 
                             if (mid != 6'd23) begin
-                                u_mon_rom.print_monster_name(mid);
+                                ui_print_monster_name(mid);
                                 $write("\033[0m \033[1;37m[%2dx%2d Pixel Art]\033[0m", mw, mh);
                                 if (def_elite) $write("   \033[1;35m|\033[0m");
                                 else           $write("   \033[1;34m|\033[0m");
@@ -244,13 +223,13 @@ module tb_show_monsters;
             $display("\033[1;33m+-----+------------------------------+--------------------+-------+---------+------------+-------------+----------------------+\033[0m");
 
             for (m = 1; m <= 36; m = m + 1) begin
-                u_mon_rom.get_monster(m[5:0], 1'b0, nhp, natk, ndef, weight, def_elite);
-                u_mon_rom.get_monster(m[5:0], 1'b1, ehp, eatk, edef, weight, dummy_el);
+                ui_lookup_monster(m[5:0], 1'b0, nhp, natk, ndef, weight, def_elite);
+                ui_lookup_monster(m[5:0], 1'b1, ehp, eatk, edef, weight, dummy_el);
 
                 $write("| \033[1;33m#%02d\033[0m | ", m);
-                u_mon_rom.print_monster_name(m[5:0]);
+                ui_print_monster_name(m[5:0]);
                 $write("| ");
-                u_mon_rom.print_monster_type(m[5:0]);
+                ui_print_monster_type(m[5:0]);
                 $write(" |  \033[1;37m%2d\033[0m   |   \033[1;31m%3d\033[0m   |   \033[1;32m%2d / %2d\033[0m  |   \033[1;35m%2d / %2d\033[0m   | ", weight, nhp, natk, ndef, eatk, edef);
 
                 case (m)

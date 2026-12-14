@@ -18,7 +18,7 @@ module tb_showcase_all;
     always #5 clk = ~clk;
 
     // Hardware module instances
-    terminal_ui   ui();
+    `include "terminal_ui_tasks.vh"
     character_rom char_db(.char_id(4'd1), .is_hard_mode(1'b0), .char_hp(), .char_atk(), .char_def(), .char_name(), .char_class());
     monster_rom   mon_db(.monster_id(6'd1), .is_elite(1'b0), .base_hp(), .base_atk(), .base_def(), .spawn_weight(), .is_default_elite());
     map_rom       map_db(.in_x(32'sd0), .in_y(32'sd0), .out_tile());
@@ -96,10 +96,10 @@ module tb_showcase_all;
         team_char_id[2] = 4'd3; team_mind[2] = 8'd100; team_hunger[2] = 8'd0;
         team_char_id[3] = 4'd4; team_mind[3] = 8'd100; team_hunger[3] = 8'd0;
 
-        char_db.get_character(4'd1, 1'b0, team_hp[0], team_atk[0], team_def[0], team_name[0], dummy_class); team_max[0] = team_hp[0];
-        char_db.get_character(4'd2, 1'b0, team_hp[1], team_atk[1], team_def[1], team_name[1], dummy_class); team_max[1] = team_hp[1];
-        char_db.get_character(4'd3, 1'b0, team_hp[2], team_atk[2], team_def[2], team_name[2], dummy_class); team_max[2] = team_hp[2];
-        char_db.get_character(4'd4, 1'b0, team_hp[3], team_atk[3], team_def[3], team_name[3], dummy_class); team_max[3] = team_hp[3];
+        ui_lookup_character(4'd1, 1'b0, team_hp[0], team_atk[0], team_def[0], team_name[0], dummy_class); team_max[0] = team_hp[0];
+        ui_lookup_character(4'd2, 1'b0, team_hp[1], team_atk[1], team_def[1], team_name[1], dummy_class); team_max[1] = team_hp[1];
+        ui_lookup_character(4'd3, 1'b0, team_hp[2], team_atk[2], team_def[2], team_name[2], dummy_class); team_max[2] = team_hp[2];
+        ui_lookup_character(4'd4, 1'b0, team_hp[3], team_atk[3], team_def[3], team_name[3], dummy_class); team_max[3] = team_hp[3];
 
         $display("\033[1;35m====================================================================================================\033[0m");
         $display("\033[1;35m      FEAR & HUNGER: TERMINAL LABYRINTH - AUTOMATED FULL FEATURE & EVENT TEST EXHIBITION           \033[0m");
@@ -110,28 +110,28 @@ module tb_showcase_all;
         // STAGE 1: TITLE SCREEN & 3D ASCII LOGO
         // ====================================================================
         print_stage_banner("1. TITLE SCREEN & LOGO", "Rendered 3D-ASCII Fear & Hunger Logo with Menu Selection");
-        ui.render_title_screen(1'b0); // 0: Start Expedition
+        render_title_screen(1'b0); // 0: Start Expedition
         #20;
 
         // ====================================================================
         // STAGE 2: DUAL DIFFICULTY SELECT SCREEN
         // ====================================================================
         print_stage_banner("2. DIFFICULTY SELECTION", "Fear & Hunger (1.5x stats) vs Terror & Starvation (1.0x baseline stats)");
-        ui.render_difficulty_select_screen(1'b0); // 0: Fear & Hunger Mode
+        render_difficulty_select_screen(1'b0); // 0: Fear & Hunger Mode
         #20;
 
         // ====================================================================
         // STAGE 3: SQUAD RECRUITMENT ROSTER (8 ARCHETYPES)
         // ====================================================================
         print_stage_banner("3. SQUAD RECRUITMENT ROSTER", "Drafting 4 heroes from 8 Archetypes with HP, ATK, DEF, and Roles");
-        ui.render_character_select_screen(1'b0, 2'd0); // Fear & Hunger mode, Preset 1
+        render_character_select_screen(1'b0, 2'd0); // Fear & Hunger mode, Preset 1
         #20;
 
         // ====================================================================
         // STAGE 4: SQUAD LINEUP & TRUECOLOR 24-BIT SPRITES
         // ====================================================================
         print_stage_banner("4. SQUAD LINEUP & PIXEL ART", "TrueColor 24-bit sprites for all 4 party members with Frontline badge");
-        ui.render_squad_screen(
+        render_squad_screen(
             team_char_id[0], team_char_id[1], team_char_id[2], team_char_id[3],
             team_name[0], team_name[1], team_name[2], team_name[3],
             dummy_class, dummy_class, dummy_class, dummy_class,
@@ -147,7 +147,7 @@ module tb_showcase_all;
         // STAGE 5: 36x20 LABYRINTH DUNGEON MAP EXPLORATION
         // ====================================================================
         print_stage_banner("5. 36x20 LABYRINTH DUNGEON MAP", "Monospaced Green Walls, Path Dots, Player 'O', Foe 'M', Chest 'C', Exit Gate 'G'");
-        ui.render_map_screen(
+        render_map_screen(
             1'b0,
             player_x, player_y, step_count,
             bag_poppy, bag_marijuana, bag_keys,
@@ -166,7 +166,7 @@ module tb_showcase_all;
         team_mind[0]   = 8'd45; // Cahara is traumatized
         team_hp[0]     = 8'd50; // Cahara took damage
 
-        ui.render_bag_screen(
+        render_bag_screen(
             1'b0,
             bag_poppy, bag_marijuana, bag_keys,
             team_name[0], team_name[1], team_name[2], team_name[3],
@@ -187,7 +187,7 @@ module tb_showcase_all;
         // 3. Administer Poppy Flower
         bag_poppy = bag_poppy - 1;
         team_hp[0] = team_hp[0] + 8'd50;
-        ui.notify_consume_item("Poppy Flower", team_name[0], 8'd50, team_hp[0], team_max[0]);
+        notify_consume_item("Poppy Flower", team_name[0], 8'd50, team_hp[0], team_max[0]);
         #20;
 
         // ====================================================================
@@ -197,12 +197,12 @@ module tb_showcase_all;
         
         // 7A: Safe Bounty Chest
         bag_keys = bag_keys + 1;
-        ui.render_chest_open_screen(1'b0, "Dungeon Key (Ancient Runic Key)", 8'd1);
-        ui.notify_receive_item("Ancient Vault (8, 2)", "Dungeon Key", 8'd1);
+        render_chest_open_screen(1'b0, "Dungeon Key (Ancient Runic Key)", 8'd1);
+        notify_receive_item("Ancient Vault (8, 2)", "Dungeon Key", 8'd1);
         #20;
 
         // 7B: Mimic Horror Chest Trap Warning
-        ui.render_chest_open_screen(1'b1, "None (Mimic Monster Encounter)", 8'd0);
+        render_chest_open_screen(1'b1, "None (Mimic Monster Encounter)", 8'd0);
         $display("  \033[41;1;37m  >>> [MIMIC TRAP TRIGGERED!] Razor teeth snap open! Combat begins immediately! <<<  \033[0m\a\n");
         #20;
 
@@ -225,7 +225,7 @@ module tb_showcase_all;
         enemy_is_disarmed = 1'b0;
         event_log         = "Encounter started! Choose your tactical action from the deck below.";
 
-        ui.render_battle_screen_diagonal(
+        render_battle_screen_diagonal(
             1'b0, 4'd1,
             team_char_id[0], team_name[0], team_hp[0], team_max[0], team_mind[0], team_hunger[0], team_atk[0], team_def[0],
             bag_poppy, bag_marijuana, bag_bread, bag_ale,
@@ -246,9 +246,9 @@ module tb_showcase_all;
         // 9A: Strike Left Arm [L]
         arm_l_hp = 8'd0;
         enemy_hp = enemy_hp - 8'd25;
-        ui.render_slash_fx();
+        render_slash_fx();
         event_log = "Slashed LEFT ARM for 25 DMG! [OFFHAND CRUSHED]: Foe's guard permanently broken!";
-        ui.render_battle_screen_diagonal(
+        render_battle_screen_diagonal(
             1'b0, 4'd2,
             team_char_id[0], team_name[0], team_hp[0], team_max[0], team_mind[0], team_hunger[0], team_atk[0], team_def[0],
             bag_poppy, bag_marijuana, bag_bread, bag_ale,
@@ -265,9 +265,9 @@ module tb_showcase_all;
         arm_r_hp = 8'd0;
         enemy_is_disarmed = 1'b1;
         enemy_hp = enemy_hp - 8'd30;
-        ui.render_slash_fx();
+        render_slash_fx();
         event_log = "Slashed RIGHT ARM for 30 DMG! [DISARMED !]: Weapon severed, foe attack cut by 60%!";
-        ui.render_battle_screen_diagonal(
+        render_battle_screen_diagonal(
             1'b0, 4'd3,
             team_char_id[0], team_name[0], team_hp[0], team_max[0], team_mind[0], team_hunger[0], team_atk[0], team_def[0],
             bag_poppy, bag_marijuana, bag_bread, bag_ale,
@@ -284,9 +284,9 @@ module tb_showcase_all;
         leg_r_hp = 8'd0;
         enemy_is_crawling = 1'b1;
         enemy_hp = enemy_hp - 8'd25;
-        ui.render_slash_fx();
+        render_slash_fx();
         event_log = "Slashed LEGS for 25 DMG! [CRAWLING !]: Legs severed! Head hit chance is now 100%!";
-        ui.render_battle_screen_diagonal(
+        render_battle_screen_diagonal(
             1'b0, 4'd4,
             team_char_id[0], team_name[0], team_hp[0], team_max[0], team_mind[0], team_hunger[0], team_atk[0], team_def[0],
             bag_poppy, bag_marijuana, bag_bread, bag_ale,
@@ -302,9 +302,9 @@ module tb_showcase_all;
         // 9D: Strike Head [H] -> DECAPITATION INSTAKILL!
         head_hp  = 8'd0;
         enemy_hp = 8'd0;
-        ui.render_slash_fx();
+        render_slash_fx();
         event_log = "[DECAPITATION INSTAKILL]: Severed foe's head completely! Foe collapses lifeless!";
-        ui.render_battle_screen_diagonal(
+        render_battle_screen_diagonal(
             1'b0, 4'd5,
             team_char_id[0], team_name[0], team_hp[0], team_max[0], team_mind[0], team_hunger[0], team_atk[0], team_def[0],
             bag_poppy, bag_marijuana, bag_bread, bag_ale,
@@ -329,7 +329,7 @@ module tb_showcase_all;
 
         // Skill 2: D'arce Fast Stance (Double Slash)
         $display("  \033[1;33m[SKILL 1 - D'ARCE]: Fast Stance -> Unleashes devastating double slash for 54 DMG!\033[0m");
-        ui.render_slash_fx();
+        render_slash_fx();
 
         // Skill 3: Enki Black Orb
         $display("  \033[1;35m[SKILL 1 - ENKI]: Black Orb -> Abyssal occult burst incinerates foe for 48 DMG!\033[0m");
@@ -347,19 +347,19 @@ module tb_showcase_all;
         print_stage_banner("11. COIN FLIP OF FATE", "Lethal Cleave triggered: Coin Flip Parry Success vs Devastating Failure");
 
         // Prompt
-        ui.render_coin_flip_prompt(1'b0, "LABYRINTH BEAST", "LETHAL CLEAVE");
+        render_coin_flip_prompt(1'b0, "LABYRINTH BEAST", "LETHAL CLEAVE");
         #10;
 
         // 11A: Success Case (Called Heads, Result Heads)
         $display("\n  \033[1;32m>>> [COIN FLIP SUCCESS]: Player called HEADS, Coin landed HEADS!\033[0m");
-        ui.render_coin_animation(1'b0, 1'b0);
+        render_coin_animation(1'b0, 1'b0);
         $display("  >> [PARRY]: Successfully parried the lethal cleave and countered for 20 DMG!\n");
         #20;
 
         // 11B: Failure Case (Called Heads, Result Tails)
         $display("  \033[1;31m>>> [COIN FLIP FAILURE]: Player called HEADS, Coin landed TAILS!\033[0m");
-        ui.render_coin_animation(1'b0, 1'b1);
-        ui.render_screen_shake();
+        render_coin_animation(1'b0, 1'b1);
+        render_screen_shake();
         $display("\033[1;31m  >> [TRAUMA]: Lethal cleave tore through armor! Suffered 45 DMG, Mind lost -20!\033[0m\n");
         #20;
 
@@ -370,8 +370,8 @@ module tb_showcase_all;
 
         // Elite reward drop
         bag_keys = bag_keys + 1; // Now at 2 keys
-        ui.notify_receive_item("Elite Adversary Bounty (50% Key Drop)", "Dungeon Key", 8'd1);
-        ui.notify_receive_item("Elite Adversary Spoils", "Dried Meat x1 & Ale Flask x1", 8'd2);
+        notify_receive_item("Elite Adversary Bounty (50% Key Drop)", "Dungeon Key", 8'd1);
+        notify_receive_item("Elite Adversary Spoils", "Dried Meat x1 & Ale Flask x1", 8'd2);
 
         // Worst-case 3-key guarantee check
         $display("\n  \033[1;33m>> Simulating Worst-Case 3-Key Safety Net (0%% RNG luck on all monster drops):\033[0m");
@@ -386,16 +386,16 @@ module tb_showcase_all;
         // STAGE 13: RUNIC GATE UNLOCK & HIGH-CONTRAST VICTORY ESCAPE
         // ====================================================================
         print_stage_banner("13. RUNIC GATE UNLOCK & ESCAPE", "All 3 Dungeon Keys inserted into Cyan Outer Gate 'G' -> Grand Escape!");
-        ui.notify_gate_status(bag_keys);
+        notify_gate_status(bag_keys);
         #10;
-        ui.render_victory_screen();
+        render_victory_screen();
         #20;
 
         // ====================================================================
         // STAGE 14: GRUESOME GAME OVER SCREEN
         // ====================================================================
         print_stage_banner("14. TRAGIC GAME OVER SCREEN", "Squad wiped out in the darkness banner from new game over.txt");
-        ui.render_game_over_screen();
+        render_game_over_screen();
         #20;
 
         $display("\n\033[1;32m====================================================================================================\033[0m");
