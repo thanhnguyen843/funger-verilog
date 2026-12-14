@@ -1,0 +1,25 @@
+[tasks]
+prove
+cover
+
+[options]
+prove: mode bmc
+prove: depth 1
+cover: mode cover
+cover: depth 1
+
+[engines]
+smtbmc z3
+
+[script]
+read -formal -sv battle_defs.vh
+read -formal -sv map_rom.v
+read -formal -sv collision_unit.v
+read -formal -sv collision_unit_formal.sv
+prep -top collision_unit_formal
+
+[files]
+../src/battle_defs.vh
+../src/map_rom.v
+../src/collision_unit.v
+collision_unit_formal.sv

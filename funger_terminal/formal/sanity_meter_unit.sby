@@ -1,0 +1,23 @@
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+prove: depth 20
+cover: mode cover
+cover: depth 20
+
+[engines]
+smtbmc z3
+
+[script]
+read -formal -sv battle_defs.vh
+read -formal -sv sanity_meter_unit.v
+read -formal -sv sanity_meter_unit_formal.sv
+prep -top sanity_meter_unit_formal
+
+[files]
+../src/battle_defs.vh
+../src/sanity_meter_unit.v
+sanity_meter_unit_formal.sv
