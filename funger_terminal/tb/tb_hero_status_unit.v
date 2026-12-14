@@ -90,7 +90,10 @@ module tb_hero_status_unit;
         clr_poison = 1; clk1;                                 check(poison, 0, "poison cleared");
 
         // ---------------- Limbs + totem ----------------
-        limb_break_en = 1; limb_break_idx = `LIMB_ARM_R; clk1; check(limbs_ok, 5'b11011, "arm R lost");
+        limb_break_en = 1; limb_break_idx = `LIMB_ARM_R; clk1; check(limbs_ok, 5'b11011, "arm R lost (bit 2)");
+        limb_break_en = 1; limb_break_idx = `LIMB_HEAD;  clk1; check(limbs_ok, 5'b11010, "head lost (bit 0)");
+        limb_break_en = 1; limb_break_idx = `LIMB_TORSO; clk1; check(limbs_ok, 5'b11000, "torso lost (bit 1)");
+        limb_break_en = 1; limb_break_idx = `LIMB_LEGS;  clk1; check(limbs_ok, 5'b01000, "legs lost (bit 4)");
         set_bleed = 1; set_poison = 1; tox_add_en = 1; tox_add_val = 8'd50; clk1;
         totem = 1; clk1;
         check(limbs_ok, 5'b11111, "totem limbs OK"); check(tox, 0, "totem tox 0");

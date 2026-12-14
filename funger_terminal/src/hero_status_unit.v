@@ -49,13 +49,18 @@ module hero_status_unit (
     output reg  [7:0] tox,
     output reg        bleed,
     output reg        poison,
-    output reg  [4:0] limbs_ok,
+    output reg  [4:0] limbs_ok,          // {legs, arm_l, arm_r, torso, head}
     output reg        guard,
     output reg  [2:0] ale_buff,
     output reg  [2:0] scent,
     output reg        girl_dodge,
     output reg        half_atk_debuff
 );
+
+    // limbs_ok bit order = battle_top port hero_limbs_ok (FIX_PLAN 4.1.1):
+    // {legs, arm_l, arm_r, torso, head}. `LIMB_* codes swap head/torso.
+    wire [2:0] limb_bit = (limb_break_idx == `LIMB_HEAD)  ? 3'd0 :
+                          (limb_break_idx == `LIMB_TORSO) ? 3'd1 : limb_break_idx;
 
     // Tox arithmetic: sub then add, clamp [0, max_tox]
     wire [7:0] tox_after_sub = (tox_sub_en && tox_sub_val != 8'd0) ?
@@ -101,7 +106,7 @@ module hero_status_unit (
                 else if (set_poison) poison <= 1'b1;
 
                 if (limb_break_en && limb_break_idx <= 3'd4)
-                    limbs_ok[limb_break_idx] <= 1'b0;
+                    limbs_ok[limb_bit] <= 1'b0;
             end
 
             // ---------------- Combat buffs ----------------
