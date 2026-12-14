@@ -194,7 +194,7 @@ module tb_game_check;
         // ====================================================================
         // CHECK 5: FULL-SCREEN CHEST OPENING SCENE (20% MIMIC vs 80% SAFE LOOT)
         // ====================================================================
-        $display("\033[1;33m>>> [CHECK 5]: FULL-SCREEN CHEST SCENE & 20% MIMIC / 80% LOOT LOGIC:\033[0m");
+        $display("\033[1;33m>>> [CHECK 5]: FULL-SCREEN CHEST SCENE & 20%% MIMIC / 80%% LOOT LOGIC:\033[0m");
 
         // Chest 1: Safe Loot (80% Chance) -> Full Screen Scene!
         bag_keys = bag_keys + 1;
