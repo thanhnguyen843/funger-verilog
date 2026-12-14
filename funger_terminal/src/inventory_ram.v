@@ -113,16 +113,20 @@ module inventory_ram (
                 r_char_hp[target_char_idx] <= new_hp_val;
             end
 
-            // 3 & 4. Quản lý Kho đồ: Hợp nhất Tiêu hao & Nhận vật phẩm (Có bão hòa chống tràn & chống ghi đè)
+            // 3 & 4. Quản lý Kho đồ: Hợp nhất Tiêu hao & Nhận vật phẩm (Mở rộng 9-bit chống tràn & chống ghi đè)
             if (item_consume_en && item_receive_en && (consume_item_type == receive_item_type)) begin
                 if (consume_item_type == `ITEM_POPPY) begin
-                    if (r_poppy_qty + receive_amount > 8'd1)
-                        r_poppy_qty <= r_poppy_qty + receive_amount - 8'd1;
+                    if ({1'b0, r_poppy_qty} + {1'b0, receive_amount} > 9'd256)
+                        r_poppy_qty <= 8'd255;
+                    else if ({1'b0, r_poppy_qty} + {1'b0, receive_amount} > 9'd1)
+                        r_poppy_qty <= ({1'b0, r_poppy_qty} + {1'b0, receive_amount} - 9'd1);
                     else
                         r_poppy_qty <= 8'd0;
                 end else if (consume_item_type == `ITEM_MARIJUANA) begin
-                    if (r_marijuana_qty + receive_amount > 8'd1)
-                        r_marijuana_qty <= r_marijuana_qty + receive_amount - 8'd1;
+                    if ({1'b0, r_marijuana_qty} + {1'b0, receive_amount} > 9'd256)
+                        r_marijuana_qty <= 8'd255;
+                    else if ({1'b0, r_marijuana_qty} + {1'b0, receive_amount} > 9'd1)
+                        r_marijuana_qty <= ({1'b0, r_marijuana_qty} + {1'b0, receive_amount} - 9'd1);
                     else
                         r_marijuana_qty <= 8'd0;
                 end
@@ -136,11 +140,11 @@ module inventory_ram (
 
                 if (item_receive_en) begin
                     if (receive_item_type == `ITEM_POPPY)
-                        r_poppy_qty <= (r_poppy_qty + receive_amount > 8'd255) ? 8'd255 : (r_poppy_qty + receive_amount);
+                        r_poppy_qty <= ({1'b0, r_poppy_qty} + {1'b0, receive_amount} > 9'd255) ? 8'd255 : (r_poppy_qty + receive_amount);
                     else if (receive_item_type == `ITEM_MARIJUANA)
-                        r_marijuana_qty <= (r_marijuana_qty + receive_amount > 8'd255) ? 8'd255 : (r_marijuana_qty + receive_amount);
+                        r_marijuana_qty <= ({1'b0, r_marijuana_qty} + {1'b0, receive_amount} > 9'd255) ? 8'd255 : (r_marijuana_qty + receive_amount);
                     else if (receive_item_type == `ITEM_KEY)
-                        r_key_qty <= (r_key_qty + receive_amount > 8'd255) ? 8'd255 : (r_key_qty + receive_amount);
+                        r_key_qty <= ({1'b0, r_key_qty} + {1'b0, receive_amount} > 9'd255) ? 8'd255 : (r_key_qty + receive_amount);
                 end
             end
 

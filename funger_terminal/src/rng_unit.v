@@ -24,7 +24,8 @@ module rng_unit (
     // 32-bit Galois Polynomial: x^32 + x^22 + x^2 + x^1 + 1 (Taps: 32, 22, 2, 1)
     wire lfsr_feedback = lfsr_val[31];
 
-    always @(posedge clk or negedge rst_n) begin
+    // Synchronous reset allows loading dynamic seed_val cleanly in synthesizable RTL
+    always @(posedge clk) begin
         if (!rst_n) begin
             if (seed_val != 32'd0)
                 lfsr_val <= seed_val;
