@@ -137,10 +137,10 @@ module tb_chest_unit;
 
     task cmp;
         begin
-            chk($isunknown({is_vault, start_mimic, set_mimic_met, open_chest_screen,
-                            try_totem_revive, trigger_game_over, killer_id, hp_we, new_hp,
-                            recv_en1, recv_type1, recv_amt1, recv_en2, recv_type2, recv_amt2,
-                            loot_flags, event_code, event_arg0, event_arg1}), 32'd0, "no_X");
+            chk(((^{is_vault, start_mimic, set_mimic_met, open_chest_screen,
+                    try_totem_revive, trigger_game_over, killer_id, hp_we, new_hp,
+                    recv_en1, recv_type1, recv_amt1, recv_en2, recv_type2, recv_amt2,
+                    loot_flags, event_code, event_arg0, event_arg1}) === 1'bx) ? 1 : 0, 32'd0, "no_X");
             chk(is_vault,          e_vault,  "is_vault");
             chk(start_mimic,       e_mimic,  "start_mimic");
             chk(set_mimic_met,     e_setm,   "set_mimic");
