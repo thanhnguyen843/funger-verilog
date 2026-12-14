@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Funger Hardware Engine — System Architecture</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #2d3142;
+    color: #f5f5f5;
+    font-family: 'Geist', system-ui, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 32px 24px;
+  }
+  .frame {
+    width: 100%;
+    max-width: 1040px;
+    background: #393e53;
+    border: 1px solid rgba(245,245,245,0.12);
+    border-radius: 8px;
+    padding: 28px 32px 24px;
+  }
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    border-bottom: 1px solid rgba(245,245,245,0.12);
+    padding-bottom: 14px;
+    margin-bottom: 20px;
+  }
+  .eyebrow {
+    font-family: 'Geist Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: #949eb2;
+    margin-bottom: 4px;
+  }
+  h1 {
+    font-family: 'Instrument Serif', serif;
+    font-size: 28px;
+    font-weight: 400;
+    color: #f5f5f5;
+  }
+  .meta {
+    font-family: 'Geist Mono', monospace;
+    font-size: 10px;
+    color: #bfc0c0;
+  }
+  svg { width: 100%; height: auto; display: block; }
+  .footer {
+    margin-top: 14px;
+    display: flex;
+    justify-content: space-between;
+    font-family: 'Geist Mono', monospace;
+    font-size: 10px;
+    color: #949eb2;
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="header">
+    <div>
+      <div class="eyebrow">HARDWARE ARCHITECTURE // VERILOG RTL</div>
+      <h1>Funger Hardware Engine — Top-Level Datapath &amp; Coprocessors</h1>
+    </div>
+    <div class="meta">battle_top.v · 8 Formally Verified Units</div>
+  </div>
+
+  <svg viewBox="0 0 960 460" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#bfc0c0"/>
+      </marker>
+      <marker id="arrow-accent" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#f08a59"/>
+      </marker>
+      <marker id="arrow-link" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#739fdf"/>
+      </marker>
+    </defs>
+
+    <!-- ZONES (z-order: first) -->
+    <!-- Zone 1: Control & Entropy -->
+    <rect x="20" y="24" width="230" height="404" rx="8" fill="rgba(245,245,245,0.02)" stroke="rgba(245,245,245,0.12)" stroke-width="0.9"/>
+    <rect x="34" y="28" width="134" height="12" rx="2" fill="#393e53"/>
+    <text x="101" y="37" fill="#949eb2" font-size="8" font-family="Geist Mono, monospace" text-anchor="middle" letter-spacing="0.14em">CONTROL &amp; ENTROPY</text>
+
+    <!-- Zone 2: Combat & Survival Datapath -->
+    <rect x="280" y="24" width="380" height="404" rx="8" fill="rgba(245,245,245,0.02)" stroke="rgba(245,245,245,0.12)" stroke-width="0.9"/>
+    <rect x="294" y="28" width="196" height="12" rx="2" fill="#393e53"/>
+    <text x="392" y="37" fill="#949eb2" font-size="8" font-family="Geist Mono, monospace" text-anchor="middle" letter-spacing="0.14em">COMBAT &amp; SURVIVAL DATAPATH</text>
+
+    <!-- Zone 3: State Storage & Render -->
+    <rect x="690" y="24" width="250" height="404" rx="8" fill="rgba(245,245,245,0.02)" stroke="rgba(245,245,245,0.12)" stroke-width="0.9"/>
+    <rect x="704" y="28" width="160" height="12" rx="2" fill="#393e53"/>
+    <text x="784" y="37" fill="#949eb2" font-size="8" font-family="Geist Mono, monospace" text-anchor="middle" letter-spacing="0.14em">STORAGE &amp; RENDER OUT</text>
+
+    <!-- CONNECTORS (z-order: behind nodes, orthogonal r=8) -->
+    <!-- battle_fsm -> battle_top (center orchestrator) -->
+    <path d="M 226,105 H 296" fill="none" stroke="#f08a59" stroke-width="1.5" marker-end="url(#arrow-accent)"/>
+    <rect x="234" y="96" width="54" height="14" rx="2" fill="#393e53"/>
+    <text x="261" y="106" fill="#f08a59" font-size="8" font-family="Geist Mono, monospace" text-anchor="middle">state[2:0]</text>
+
+    <!-- rng_unit -> battle_top -->
+    <path d="M 226,225 H 260 Q 268,225 268,217 V 135 Q 268,127 276,127 H 296" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+    <rect x="234" y="168" width="52" height="14" rx="2" fill="#393e53"/>
+    <text x="260" y="178" fill="#bfc0c0" font-size="8" font-family="Geist Mono, monospace" text-anchor="middle">rand_pct</text>
+
+    <!-- collision_unit -> battle_top -->
+    <path d="M 226,345 H 268 Q 276,345 276,337 V 150 Q 276,142 284,142 H 296" fill="none" stroke="#bfc0c0" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+
+    <!-- battle_top -> damage_alu -->
+    <path d="M 470,152 V 188" fill="none" stroke="#f08a59" stroke-width="1.5" marker-end="url(#arrow-accent)"/>
+    <rect x="436" y="162" width="68" height="14" rx="2" fill="#393e53"/>
+    <text x="470" y="172" fill="#f08a59" font-size="8" font-family="Geist Mono, monospace" text-anchor="middle">ATK / DEF / RNG</text>
+
+    <!-- tactical_stance_unit -> damage_alu -->
+    <path d="M 380,320 V 280 Q 380,272 388,272 H 420 Q 428,272 428,264 V 256" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+    <!-- sanity_meter_unit -> damage_alu -->
+    <path d="M 560,320 V 280 Q 560,272 552,272 H 520 Q 512,272 512,264 V 256" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+    <!-- battle_top -> inventory_ram -->
+    <path d="M 636,105 H 712" fill="none" stroke="#739fdf" stroke-width="1.4" marker-end="url(#arrow-link)"/>
+    <rect x="646" y="96" width="56" height="14" rx="2" fill="#393e53"/>
+    <text x="674" y="106" fill="#739fdf" font-size="8" font-family="Geist Mono, monospace" text-anchor="middle">hp / item</text>
+
+    <!-- damage_alu -> inventory_ram -->
+    <path d="M 596,225 H 668 Q 676,225 676,217 V 135 Q 676,127 684,127 H 712" fill="none" stroke="#f08a59" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+
+    <!-- battle_top -> monster_state_model -->
+    <path d="M 636,130 H 684 Q 692,130 692,138 V 227 Q 692,235 700,235 H 712" fill="none" stroke="#739fdf" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+
+    <!-- monster_state_model -> terminal_ui -->
+    <path d="M 815,270 V 310" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+    <!-- NODES (z-order: front) -->
+    <!-- 1. battle_fsm -->
+    <rect x="44" y="70" width="182" height="70" rx="6" fill="#2d3142" stroke="#f5f5f5" stroke-width="1.2"/>
+    <text x="135" y="98" fill="#f5f5f5" font-size="12" font-weight="600" text-anchor="middle">battle_fsm</text>
+    <text x="135" y="116" fill="#949eb2" font-size="9" font-family="Geist Mono, monospace" text-anchor="middle">6-State Turn FSM · k-Ind PASS</text>
+
+    <!-- 2. rng_unit -->
+    <rect x="44" y="190" width="182" height="70" rx="6" fill="#2d3142" stroke="#f5f5f5" stroke-width="1.2"/>
+    <text x="135" y="218" fill="#f5f5f5" font-size="12" font-weight="600" text-anchor="middle">rng_unit</text>
+    <text x="135" y="236" fill="#949eb2" font-size="9" font-family="Geist Mono, monospace" text-anchor="middle">32-bit Galois LFSR · Sync Rst</text>
+
+    <!-- 3. collision_unit -->
+    <rect x="44" y="310" width="182" height="70" rx="6" fill="#2d3142" stroke="rgba(245,245,245,0.45)" stroke-width="1.1"/>
+    <text x="135" y="338" fill="#f5f5f5" font-size="12" font-weight="600" text-anchor="middle">collision_unit</text>
+    <text x="135" y="356" fill="#949eb2" font-size="9" font-family="Geist Mono, monospace" text-anchor="middle">36x20 Labyrinth · map_rom</text>
+
+    <!-- 4. battle_top (FOCAL #1) -->
+    <rect x="304" y="70" width="332" height="82" rx="6" fill="rgba(240,138,89,0.10)" stroke="#f08a59" stroke-width="1.8"/>
+    <text x="470" y="102" fill="#f5f5f5" font-size="13" font-weight="600" text-anchor="middle">battle_top (System Orchestrator)</text>
+    <text x="470" y="122" fill="#f08a59" font-size="9" font-family="Geist Mono, monospace" text-anchor="middle">Squad Combat · Exploration · Pity · Arbitration</text>
+
+    <!-- 5. damage_alu (FOCAL #2) -->
+    <rect x="344" y="194" width="252" height="62" rx="6" fill="rgba(240,138,89,0.10)" stroke="#f08a59" stroke-width="1.6"/>
+    <text x="470" y="220" fill="#f5f5f5" font-size="12" font-weight="600" text-anchor="middle">damage_alu</text>
+    <text x="470" y="238" fill="#bfc0c0" font-size="9" font-family="Geist Mono, monospace" text-anchor="middle">9-bit Sat · Limb Crit · Archetypes</text>
+
+    <!-- 6. tactical_stance_unit -->
+    <rect x="298" y="320" width="162" height="62" rx="6" fill="#2d3142" stroke="#f5f5f5" stroke-width="1.1"/>
+    <text x="379" y="346" fill="#f5f5f5" font-size="12" font-weight="600" text-anchor="middle">tactical_stance_unit</text>
+    <text x="379" y="364" fill="#949eb2" font-size="9" font-family="Geist Mono, monospace" text-anchor="middle">4 Stances · Min-1 Clamp</text>
+
+    <!-- 7. sanity_meter_unit -->
+    <rect x="480" y="320" width="162" height="62" rx="6" fill="#2d3142" stroke="#f5f5f5" stroke-width="1.1"/>
+    <text x="561" y="346" fill="#f5f5f5" font-size="12" font-weight="600" text-anchor="middle">sanity_meter_unit</text>
+    <text x="561" y="364" fill="#949eb2" font-size="9" font-family="Geist Mono, monospace" text-anchor="middle">Mind/Hunger [0..100]</text>
+
+    <!-- 8. inventory_ram -->
+    <rect x="712" y="70" width="206" height="82" rx="6" fill="#2d3142" stroke="#739fdf" stroke-width="1.4"/>
+    <text x="815" y="102" fill="#f5f5f5" font-size="12" font-weight="600" text-anchor="middle">inventory_ram</text>
+    <text x="815" y="120" fill="#739fdf" font-size="9" font-family="Geist Mono, monospace" text-anchor="middle">4-Hero HP · 9-bit Sat Items</text>
+    <text x="815" y="136" fill="#949eb2" font-size="8" font-family="Geist Mono, monospace" text-anchor="middle">Poppy · Medicinal · Keys</text>
+
+    <!-- 9. monster_state_model -->
+    <rect x="712" y="196" width="206" height="74" rx="6" fill="#2d3142" stroke="#f5f5f5" stroke-width="1.1"/>
+    <text x="815" y="226" fill="#f5f5f5" font-size="12" font-weight="600" text-anchor="middle">monster_state_model</text>
+    <text x="815" y="244" fill="#949eb2" font-size="9" font-family="Geist Mono, monospace" text-anchor="middle">36 Entities · 3 Postures</text>
+
+    <!-- 10. terminal_ui -->
+    <rect x="712" y="310" width="206" height="72" rx="6" fill="#2d3142" stroke="rgba(245,245,245,0.45)" stroke-width="1.1" stroke-dasharray="4,2"/>
+    <text x="815" y="340" fill="#f5f5f5" font-size="12" font-weight="600" text-anchor="middle">terminal_ui</text>
+    <text x="815" y="358" fill="#949eb2" font-size="9" font-family="Geist Mono, monospace" text-anchor="middle">ANSI TrueColor Display</text>
+  </svg>
+
+  <div class="footer">
+    <span>LEGEND: Solid Orange = Focal Control/Datapath · Blue = State/Render Bus · Dashed = Map/UI Boundary</span>
+    <span>Yosys Lint: 27/27 Clean · SBY Formal: 8/8 PASS</span>
+  </div>
+</div>
+</body>
+</html>

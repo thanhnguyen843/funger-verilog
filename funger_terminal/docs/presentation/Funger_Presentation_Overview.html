@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Funger Hardware Engine — OOP/Module ZUI Diagram</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #232736;
+    --paper: #2d3142;
+    --paper-2: #393e53;
+    --ink: #f5f5f5;
+    --muted: #bfc0c0;
+    --soft: #949eb2;
+    --accent: #f08a59;
+    --link: #739fdf;
+    --ok: #4ade80;
+    --rule: rgba(245,245,245,0.16);
+    --cam-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --cam-dur: 0.72s;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--ink);
+    font-family: 'Geist', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* HUD */
+  .hud-top {
+    position: fixed; top: 14px; left: 18px; right: 18px; z-index: 50;
+    display: flex; justify-content: space-between; align-items: center; pointer-events: none;
+  }
+  .hud-pill {
+    pointer-events: auto; background: rgba(45,49,66,0.94); backdrop-filter: blur(8px);
+    border: 1px solid var(--rule); border-radius: 8px; padding: 8px 14px;
+    display: flex; align-items: center; gap: 12px; font-size: 12px;
+  }
+  .btn {
+    pointer-events: auto; cursor: pointer; border: 1px solid var(--rule);
+    background: var(--paper-2); color: var(--ink); font-family: 'Geist', sans-serif;
+    font-size: 12px; font-weight: 600; padding: 7px 14px; border-radius: 6px;
+    transition: all 0.15s ease; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn:hover { border-color: var(--ink); }
+  .btn-accent { background: var(--accent); color: #111; border-color: var(--accent); }
+  .hud-bottom {
+    position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 50;
+    background: rgba(45,49,66,0.95); backdrop-filter: blur(8px);
+    border: 1px solid var(--rule); border-radius: 10px; padding: 10px 16px;
+    display: flex; align-items: center; gap: 14px; transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+  .hud-bottom.hidden { opacity: 0; pointer-events: none; transform: translate(-50%, 16px); }
+  .step-indicator { font-family: 'Geist Mono', monospace; font-size: 11px; color: var(--muted); min-width: 100px; text-align: center; }
+
+  /* ZUI WORLD */
+  #viewport {
+    position: fixed; inset: 0; width: 100vw; height: 100vh; overflow: hidden;
+    background-image:
+      linear-gradient(to right, rgba(245,245,245,0.03) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(245,245,245,0.03) 1px, transparent 1px);
+    background-size: 48px 48px;
+  }
+  #world {
+    position: absolute; top: 0; left: 0; width: 3400px; height: 1850px;
+    transform-origin: 0 0; transition: transform var(--cam-dur) var(--cam-ease);
+  }
+  #world-wires {
+    position: absolute; inset: 0; width: 3400px; height: 1850px; pointer-events: none; z-index: 1;
+  }
+
+  /* PACKAGE / SUBSYSTEM BOUNDARY */
+  .pkg {
+    position: absolute; z-index: 2;
+    background: rgba(57,62,83,0.72);
+    border: 1.5px dashed rgba(245,245,245,0.22);
+    border-radius: 12px; padding: 20px 24px 24px;
+    cursor: pointer; transition: border-color 0.2s ease, opacity 0.35s ease;
+  }
+  .pkg:hover { border-color: var(--accent); }
+  .pkg.dimmed { opacity: 0.14; }
+  .pkg-head {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 18px; padding-bottom: 10px; border-bottom: 1px solid var(--rule);
+  }
+  .pkg-title { font-family: 'Instrument Serif', serif; font-size: 30px; color: var(--ink); }
+  .pkg-tag { font-family: 'Geist Mono', monospace; font-size: 11px; color: var(--accent); letter-spacing: 0.12em; }
+
+  /* OOP / UML 3-COMPARTMENT MODULE CLASS BOX */
+  .uml-box {
+    position: absolute;
+    background: var(--paper);
+    border: 1.5px solid var(--rule);
+    border-radius: 8px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .uml-box:hover { border-color: var(--link); }
+  .uml-box.active-focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(240,138,89,0.28);
+  }
+  .uml-head {
+    background: rgba(245,245,245,0.04);
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--rule);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .uml-stereo { font-family: 'Geist Mono', monospace; font-size: 10px; color: var(--soft); }
+  .uml-name { font-family: 'Geist Mono', monospace; font-size: 15px; font-weight: 700; color: var(--ink); }
+  .uml-status { font-family: 'Geist Mono', monospace; font-size: 10px; color: var(--ok); }
+  .uml-sec {
+    padding: 9px 14px;
+    border-bottom: 1px solid var(--rule);
+    font-family: 'Geist Mono', monospace;
+    font-size: 11.5px;
+    line-height: 1.55;
+    color: var(--muted);
+  }
+  .uml-sec:last-child { border-bottom: none; color: var(--link); }
+  .uml-sec-label { font-size: 9px; text-transform: uppercase; letter-spacing: 0.14em; color: var(--soft); margin-bottom: 3px; }
+</style>
+</head>
+<body>
+
+  <div class="hud-top">
+    <div class="hud-pill">
+      <span style="font-weight:700;">FUNGER RTL · OOP MODULE DIAGRAM</span>
+      <span id="hud-loc" style="font-family:'Geist Mono',monospace; font-size:11px; color:var(--muted);">L0 Tổng Quan (4 Packages · 8 Verified Modules)</span>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <button class="btn" onclick="goGrid()">⊞ Out ra Tổng Quan (G)</button>
+    </div>
+  </div>
+
+  <div class="hud-bottom" id="hud-bottom">
+    <button class="btn" id="btn-prev" onclick="prevStep()">← Lùi</button>
+    <span class="step-indicator" id="step-ind">Tổng Quan</span>
+    <button class="btn btn-accent" id="btn-next" onclick="nextStep()">Tiếp →</button>
+    <button class="btn" onclick="goGrid()">⊞ Out ra Tổng Quan</button>
+  </div>
+
+  <div id="viewport">
+    <div id="world">
+      <svg id="world-wires" viewBox="0 0 3400 1850">
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#bfc0c0"/>
+          </marker>
+          <marker id="arr-acc" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#f08a59"/>
+          </marker>
+          <marker id="arr-lnk" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#739fdf"/>
+          </marker>
+        </defs>
+        <!-- Inter-package L0 buses -->
+        <path d="M 960,390 H 1110" fill="none" stroke="#f08a59" stroke-width="2.5" marker-end="url(#arr-acc)"/>
+        <path d="M 2220,390 H 2370" fill="none" stroke="#739fdf" stroke-width="2.5" marker-end="url(#arr-lnk)"/>
+        <path d="M 1665,860 V 960" fill="none" stroke="#f08a59" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#arr-acc)"/>
+
+        <!-- Intra-package wires: Pkg 1 (Control) -->
+        <path d="M 480,260 H 545" fill="none" stroke="#bfc0c0" stroke-width="1.6" marker-end="url(#arr)"/>
+        <path d="M 290,415 V 485" fill="none" stroke="#bfc0c0" stroke-width="1.6" marker-end="url(#arr)"/>
+
+        <!-- Intra-package wires: Pkg 2 (Datapath) -->
+        <path d="M 1665,335 V 415" fill="none" stroke="#f08a59" stroke-width="2" marker-end="url(#arr-acc)"/>
+        <path d="M 1495,555 H 1530" fill="none" stroke="#bfc0c0" stroke-width="1.6" marker-end="url(#arr)"/>
+        <path d="M 1835,555 H 1800" fill="none" stroke="#bfc0c0" stroke-width="1.6" marker-end="url(#arr)"/>
+
+        <!-- Intra-package wires: Pkg 3 (Storage & Render) -->
+        <path d="M 2710,275 H 2770" fill="none" stroke="#739fdf" stroke-width="1.6" marker-end="url(#arr-lnk)"/>
+        <path d="M 2940,390 V 460" fill="none" stroke="#bfc0c0" stroke-width="1.6" marker-end="url(#arr)"/>
+      </svg>
+      <div id="packages-layer"></div>
+    </div>
+  </div>
+
+<script>
+const PACKAGES = [
+  {
+    id: "pkg1", x: 60, y: 70, w: 900, h: 780,
+    tag: "PACKAGE 01 // CONTROL & ENTROPY",
+    title: "01. Control, PRNG & Navigation",
+    modules: [
+      {
+        name: "battle_fsm", status: "k-Ind PASS",
+        x: 35, y: 95, w: 380, h: 245,
+        ports: "+ in: clk, rst_n, step_en, battle_finished\n+ out: state[2:0], next_state[2:0], init_done",
+        methods: "next_state_comb() : STATE_INIT..END\nseq_transition()  : absorbing STATE_END"
+      },
+      {
+        name: "rng_unit", status: "FIXED & PASS",
+        x: 485, y: 95, w: 380, h: 245,
+        ports: "+ in: clk, rst_n, step_en, seed_val[31:0]\n+ out: rand_bit_50, rand_pct[6:0], mon_id[5:0]",
+        methods: "galois_lfsr_32()  : sync reset seed_val\nlemire_scale()    : pct[0..99], id!=23"
+      },
+      {
+        name: "collision_unit", status: "BMC PASS",
+        x: 35, y: 415, w: 830, h: 260,
+        ports: "+ in: curr_x/y[31:0], dir_dx/dy[31:0], cleared_mask[719:0]\n+ out: next_x/y[31:0], is_blocked, is_monster, is_chest, is_gate",
+        methods: "lookup_map_rom()  : 36x20 labyrinth bounds\ncheck_cleared()   : TILE_MONSTER/CHEST -> TILE_PATH"
+      }
+    ]
+  },
+  {
+    id: "pkg2", x: 1110, y: 70, w: 1110, h: 780,
+    tag: "PACKAGE 02 // COMBAT & SURVIVAL DATAPATH",
+    title: "02. Orchestrator, ALU & Coprocessors",
+    modules: [
+      {
+        name: "battle_top", status: "7/7 GATES PASS",
+        x: 240, y: 85, w: 630, h: 180,
+        ports: "+ orchestrates: u_fsm, u_rng, u_alu, u_inv, u_sanity, u_stance\n+ manages: 4-hero squad, pity drop counter, turn arbitration",
+        methods: "dispatch_turn() · apply_pity_key() · check_victory_fainted()"
+      },
+      {
+        name: "tactical_stance_unit", status: "k-Ind PASS",
+        x: 30, y: 345, w: 355, h: 280,
+        ports: "+ in: stance_select[1:0], base_atk/def[7:0]\n+ out: eff_atk/def[7:0], evasion, flee, regen",
+        methods: "shift_stance_mods() : Balanced..Agile\nclamp_floor_min1()  : eff >= 1"
+      },
+      {
+        name: "damage_alu", status: "BMC PASS",
+        x: 420, y: 345, w: 270, h: 280,
+        ports: "+ in: atk, def, rng, limb, archetype\n+ out: p1/p2_damage, flee_pen",
+        methods: "calc_mitigation()\napply_crit_1_5x()\nsaturate_9bit()"
+      },
+      {
+        name: "sanity_meter_unit", status: "k-Ind PASS",
+        x: 725, y: 345, w: 355, h: 280,
+        ports: "+ in: step/encounter/panic pulses, restore\n+ out: mind/hunger[7:0], is_panic, is_starving",
+        methods: "arbitrate_mind_atomic() : [0..100]\narbitrate_hunger()      : [0..100]"
+      }
+    ]
+  },
+  {
+    id: "pkg3", x: 2370, y: 70, w: 970, h: 780,
+    tag: "PACKAGE 03 // STORAGE & RENDER",
+    title: "03. Inventory RAM, Sprites & UI",
+    modules: [
+      {
+        name: "inventory_ram", status: "FIXED & PASS",
+        x: 35, y: 95, w: 315, h: 260,
+        ports: "+ in: draft_load, hp_update, consume, receive\n+ out: char0..3_hp, poppy/mj/key_qty",
+        methods: "clamp_9bit_items() : min(255, a+b)\ncheck_team_fainted()"
+      },
+      {
+        name: "monster_state_model", status: "BMC PASS",
+        x: 400, y: 95, w: 535, h: 260,
+        ports: "+ in: monster_id[5:0], state[1:0], row/col[4:0]\n+ out: pixel_val, is_transparent, width/height, rgb",
+        methods: "row_shift_injured() : Normal / Injured / Dead\nroute_36_entities()"
+      },
+      {
+        name: "terminal_ui", status: "LINT CLEAN",
+        x: 35, y: 420, w: 900, h: 230,
+        ports: "+ in: game_state, squad_hp, monster_rgb, map_tile\n+ out: ANSI TrueColor terminal frame buffer",
+        methods: "render_hud() · draw_battle_scene() · 0_string_overflow()"
+      }
+    ]
+  },
+  {
+    id: "pkg4", x: 60, y: 960, w: 3280, h: 480,
+    tag: "PACKAGE 04 // FORMAL VERIFICATION GATE",
+    title: "04. Kiểm Chứng Hình Thức (Yosys + SymbiYosys + Z3)",
+    modules: [
+      {
+        name: "FORMAL_VERIFICATION_SPEC", status: "8 LAYERS",
+        x: 35, y: 95, w: 1020, h: 280,
+        ports: "+ L1 Input Contracts (assume) · L2 Hardware Safety · L3 9-bit Saturation · L4 Behavioral\n+ L5 Conservation/Monotonicity · L6 Concurrency · L7 Liveness (cover) · L8 Determinism",
+        methods: "proves_all_inputs_unlimited_cycles() // covers <= 64MB and infinite traces"
+      },
+      {
+        name: "SymbiYosys + Z3 Engine", status: "25s RUN",
+        x: 1125, y: 95, w: 1020, h: 280,
+        ports: "+ input: 8 .sby harnesses + 27 .v RTL files (Yosys RTLIL -> SMT2)\n+ output: k-Induction Proof / Minimal Counterexample (.vcd)",
+        methods: "caught_bug_1(): inventory_ram 8-bit wrap-around\ncaught_bug_2(): rng_unit non-constant async reset"
+      },
+      {
+        name: "Regression & Lint Gate", status: "8/8 PASS",
+        x: 2215, y: 95, w: 1025, h: 280,
+        ports: "+ Formal: 8/8 PASS (prove + cover)\n+ Yosys Lint: 27/27 Clean (0 latches) · Sim: 7/7 Gates PASS",
+        methods: "verify_zero_regression() // ready for presentation"
+      }
+    ]
+  }
+];
+
+const world = document.getElementById("world");
+const pkgLayer = document.getElementById("packages-layer");
+const hudLoc = document.getElementById("hud-loc");
+const hudBottom = document.getElementById("hud-bottom");
+const btnNext = document.getElementById("btn-next");
+const stepInd = document.getElementById("step-ind");
+
+let activePkg = -1;
+let activeMod = -1; // -1 = package overview, 0..N-1 = module inside package
+
+// Build flat linear tour: L0 -> (Pkg i overview -> Pkg i mods...) -> L0
+const TOUR = [{ pi: -1, mi: -1 }];
+PACKAGES.forEach((p, pi) => {
+  TOUR.push({ pi, mi: -1 });
+  p.modules.forEach((_, mi) => TOUR.push({ pi, mi }));
+});
+let tourIdx = 0;
+
+function render() {
+  pkgLayer.innerHTML = PACKAGES.map((p, pi) => `
+    <div class="pkg" id="pkg-${pi}" style="left:${p.x}px; top:${p.y}px; width:${p.w}px; height:${p.h}px;" onclick="jumpTo(${pi}, -1)">
+      <div class="pkg-head">
+        <div class="pkg-title">${p.title}</div>
+        <div class="pkg-tag">${p.tag}</div>
+      </div>
+      ${p.modules.map((m, mi) => `
+        <div class="uml-box" id="mod-${pi}-${mi}" style="left:${m.x}px; top:${m.y}px; width:${m.w}px; height:${m.h}px;" onclick="event.stopPropagation(); jumpTo(${pi}, ${mi})">
+          <div class="uml-head">
+            <div>
+              <div class="uml-stereo">&lt;&lt;module&gt;&gt;</div>
+              <div class="uml-name">${m.name}</div>
+            </div>
+            <span class="uml-status">${m.status}</span>
+          </div>
+          <div class="uml-sec">
+            <div class="uml-sec-label">Ports / Attributes</div>
+            ${m.ports.replace(/\n/g, '<br>')}
+          </div>
+          <div class="uml-sec">
+            <div class="uml-sec-label">Logic / Methods</div>
+            ${m.methods.replace(/\n/g, '<br>')}
+          </div>
+        </div>
+      `).join("")}
+    </div>
+  `).join("");
+}
+
+function getWorldRect(el) {
+  let x = 0, y = 0, cur = el;
+  while (cur && cur !== world) {
+    x += cur.offsetLeft + cur.clientLeft;
+    y += cur.offsetTop + cur.clientTop;
+    cur = cur.offsetParent;
+  }
+  return { x, y, w: el.offsetWidth, h: el.offsetHeight };
+}
+
+function frameRect(rect, padW = 0.88, padH = 0.80) {
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const scale = Math.min((vw * padW) / rect.w, (vh * padH) / rect.h);
+  const tx = vw / 2 - (rect.x + rect.w / 2) * scale;
+  const ty = vh / 2 - (rect.y + rect.h / 2) * scale;
+  world.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
+}
+
+function applyTourStep(idx) {
+  tourIdx = (idx + TOUR.length) % TOUR.length;
+  const stop = TOUR[tourIdx];
+  activePkg = stop.pi;
+  activeMod = stop.mi;
+
+  document.querySelectorAll(".uml-box").forEach(el => el.classList.remove("active-focus"));
+
+  if (activePkg === -1) {
+    document.querySelectorAll(".pkg").forEach(el => el.classList.remove("dimmed"));
+    hudLoc.textContent = "L0 Tổng Quan (4 Packages · Bấm Tiếp → để đi lần lượt)";
+    stepInd.textContent = `1 / ${TOUR.length} (Tổng Quan)`;
+    btnNext.innerHTML = "Bắt đầu →";
+    frameRect({ x: 30, y: 40, w: 3340, h: 1430 }, 0.94, 0.86);
+    return;
+  }
+
+  const p = PACKAGES[activePkg];
+  document.querySelectorAll(".pkg").forEach((el, i) => el.classList.toggle("dimmed", i !== activePkg));
+
+  if (activeMod === -1) {
+    const pkgEl = document.getElementById(`pkg-${activePkg}`);
+    frameRect(getWorldRect(pkgEl), 0.88, 0.80);
+    hudLoc.textContent = `${p.title} (Tổng quan cụm)`;
+  } else {
+    const modEl = document.getElementById(`mod-${activePkg}-${activeMod}`);
+    if (modEl) {
+      modEl.classList.add("active-focus");
+      frameRect(getWorldRect(modEl), 0.72, 0.72);
+    }
+    hudLoc.textContent = `${p.title} → ${p.modules[activeMod].name}`;
+  }
+
+  stepInd.textContent = `${tourIdx + 1} / ${TOUR.length}`;
+  if (tourIdx === TOUR.length - 1) {
+    btnNext.innerHTML = "Hết bài · Về Tổng Quan ⊞";
+  } else {
+    btnNext.innerHTML = "Tiếp →";
+  }
+}
+
+function jumpTo(pi, mi) {
+  const idx = TOUR.findIndex(s => s.pi === pi && s.mi === mi);
+  applyTourStep(idx >= 0 ? idx : 0);
+}
+
+function goGrid() {
+  applyTourStep(0);
+}
+
+function nextStep() {
+  applyTourStep(tourIdx + 1);
+}
+
+function prevStep() {
+  applyTourStep(tourIdx - 1);
+}
+
+window.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); nextStep(); }
+  else if (e.key === "ArrowLeft") { e.preventDefault(); prevStep(); }
+  else if (e.key === "Escape" || e.key.toLowerCase() === "g") { goGrid(); }
+  else if (e.key >= "1" && e.key <= "4") { jumpTo(parseInt(e.key, 10) - 1, -1); }
+});
+
+window.addEventListener("resize", () => applyTourStep(tourIdx));
+
+render();
+applyTourStep(0);
+</script>
+</body>
+</html>
