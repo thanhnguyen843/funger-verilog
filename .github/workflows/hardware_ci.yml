@@ -8,7 +8,7 @@ on:
 
 jobs:
   verify-hardware:
-    name: DO-254 / OpenTitan 5-Gate Hardware Verification
+    name: DO-254 / OpenTitan 7-Gate Hardware Verification
     runs-on: ubuntu-latest
 
     steps:
@@ -33,12 +33,13 @@ jobs:
         run: |
           cd funger_terminal
           mkdir -p sim
-          iverilog -Wall -g2012 -Isrc -Isim -o sim/tb_game_check.out tb/tb_game_check.v src/*.v
-          vvp sim/tb_game_check.out
-          iverilog -Wall -g2012 -Isrc -Isim -o sim/tb_battle_auto.out tb/tb_battle_auto.v src/*.v
-          vvp sim/tb_battle_auto.out
-          iverilog -Wall -g2012 -Isrc -Isim -o sim/tb_damage_alu.out tb/tb_damage_alu.v src/damage_alu.v
-          vvp sim/tb_damage_alu.out
+          for t in damage_alu combat_resolver enemy_unit hero_status_unit sanity_meter_unit \
+                   skill_unit character_rom inventory_ram item_unit chest_unit \
+                   full_map_victory dual_mode_top waveform_trace; do
+            echo "=== tb_$t"
+            iverilog -Wall -g2012 -Isrc -Isim -o sim/tb_$t.out tb/tb_$t.v src/*.v
+            vvp -n sim/tb_$t.out
+          done
           iverilog -Wall -g2012 -Isrc -Isim -o sim/funger_play.out tb/tb_play.v src/*.v
-          python local_test_matrix.py
+          python test_matrix.py
           python audit_visual_screen_inspector.py

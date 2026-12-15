@@ -8,6 +8,7 @@ funger_terminal/sim/*
 !funger_terminal/sim/tour_moves.txt
 !funger_terminal/sim/terminal_ui_tasks.vh
 !funger_terminal/sim/solo_rtl_defs.vh
+!funger_terminal/sim/battle_top_harness.vh
 !funger_terminal/sim/golden_solo_run*.log
 !funger_terminal/sim/golden_solo_run*.in
 !funger_terminal/sim/diff_golden.py

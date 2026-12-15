@@ -86,7 +86,7 @@ git push -u origin feature/<name>
 4. Add a concise title and description summarizing changes.
 5. **Automated CI Execution:** GitHub Actions automatically executes [`.github/workflows/hardware_ci.yml`](.github/workflows/hardware_ci.yml), running:
    - `python funger_terminal/run_comprehensive_verification.py` (7-Stage verification suite)
-   - Strict `iverilog -Wall -g2012` + `vvp` integration runs (`tb_game_check.v`, `tb_battle_auto.v`, `tb_damage_alu.v`, `tb_play.v`)
+   - Strict `iverilog -Wall -g2012` + `vvp` integration runs (unit tests, `tb_full_map_victory.v`, `tb_dual_mode_top.v`, `tb_play.v`)
    - `python local_test_matrix.py` (26 Solo Explorer & RTL suites)
    - `python audit_visual_screen_inspector.py` (108/108 visual render checks)
 6. Ensure the green checkmark appears (`DO-254 / OpenTitan 5-Gate Hardware Verification`) before requesting review from the Team Leader.

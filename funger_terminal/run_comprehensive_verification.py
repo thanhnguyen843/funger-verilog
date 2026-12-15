@@ -2,12 +2,14 @@
 """
 ===============================================================================
  MASTER VERIFICATION RUNNER: COMPREHENSIVE HARDWARE QUALITY GATES
- Executes all 5 audit stages corresponding to the Verification Plan:
+ Executes all 7 audit stages corresponding to the Verification Plan:
  1. Static RTL Synthesizability & Strict Linting Audit
  2. String Length & ANSI Display Overflow Guard
  3. Bit-for-bit Co-Simulation with Python Golden Reference Model
  4. 100,000-Cycle Galois LFSR Statistical & Pity System Audit
  5. 50,000-Iteration FSM Random Input Fuzzing & Deadlock Audit
+ 6. Deep Logic Audit of the RNG, Inventory, Sanity, Stance and Collision Units
+ 7. Adversarial Stress Test on battle_top and its Units
 ===============================================================================
 """
 
@@ -86,7 +88,7 @@ def main():
     print("=" * 78)
 
     if all_passed:
-        print(">>> ALL 5 INDUSTRIAL VERIFICATION GATES PASSED! ZERO DEFECTS REMAIN. <<<")
+        print(">>> ALL 7 INDUSTRIAL VERIFICATION GATES PASSED! ZERO DEFECTS REMAIN. <<<")
         return 0
     else:
         print(">>> ONE OR MORE VERIFICATION GATES FAILED. INSPECT LOGS ABOVE. <<<")

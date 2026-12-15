@@ -98,10 +98,10 @@ retro_game_verilog/
     ├── tb/                                      # 19 Pure Verilog testbenches (0 -Wall warnings)
     │   ├── tb_play.v                            # Main playable Pure Verilog Solo Explorer simulator
     │   ├── tb_full_map_victory.v                # battle_top.v full-map 3-key victory campaign
-    │   ├── tb_damage_alu.v, tb_game_check.v, tb_battle_auto.v, tb_battle_top.v
+    │   ├── tb_damage_alu.v, tb_full_map_victory.v, tb_dual_mode_top.v
     │   ├── tb_deep_logic_suite.v, tb_adversarial_chaos.v, tb_fsm_fuzzer.v
     │   ├── tb_golden_trace.v, tb_dual_mode_top.v, tb_waveform_trace.v
-    │   └── tb_show_*.v / tb_showcase_all.v      # ANSI TrueColor hero, monster & event galleries
+    │   └── tb_show_*.v                           # ANSI TrueColor hero, monster & event galleries
     └── *.py                                     # Strictly offline verification, audit & benchmark helpers
 ```
 
@@ -116,8 +116,8 @@ All **27** modules in `funger_terminal/src/` maintain `0` `$random` calls, `0` n
 ```bash
 # Run from funger_terminal/ (tb_full_map_victory reads funger_terminal/sim/tour_moves.txt from repo root)
 iverilog -Wall -g2012 -I src -o sim/tb_damage_alu.out tb/tb_damage_alu.v src/damage_alu.v && vvp sim/tb_damage_alu.out
-iverilog -Wall -g2012 -I src -o sim/tb_game_check.out tb/tb_game_check.v src/*.v && vvp sim/tb_game_check.out
-iverilog -Wall -g2012 -I src -o sim/tb_battle_auto.out tb/tb_battle_auto.v src/*.v && vvp sim/tb_battle_auto.out
+iverilog -Wall -g2012 -I src -I sim -o sim/tb_full_map_victory.out tb/tb_full_map_victory.v src/*.v && vvp -n sim/tb_full_map_victory.out
+iverilog -Wall -g2012 -I src -I sim -o sim/tb_dual_mode_top.out tb/tb_dual_mode_top.v src/*.v && vvp -n sim/tb_dual_mode_top.out
 iverilog -Wall -g2012 -I src -o sim/tb_waveform_trace.out tb/tb_waveform_trace.v src/*.v && vvp sim/tb_waveform_trace.out
 ```
 

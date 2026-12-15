@@ -84,10 +84,10 @@ funger_terminal/
 ├── tb/                                     # 19 Pure Verilog Verification & Gallery Testbenches
 │   ├── tb_play.v                           # Main interactive Solo Explorer simulation
 │   ├── tb_full_map_victory.v               # battle_top.v full-map 3-key campaign TB
-│   ├── tb_battle_top.v / tb_dual_mode_top.v / tb_battle_auto.v / tb_game_check.v
+│   ├── tb_dual_mode_top.v / tb_full_map_victory.v / legacy/ (old squad tests, not in CI)
 │   ├── tb_damage_alu.v / tb_golden_trace.v / tb_fsm_fuzzer.v
 │   ├── tb_deep_logic_suite.v / tb_adversarial_chaos.v / tb_waveform_trace.v
-│   └── tb_show_characters.v / tb_show_monsters.v / tb_show_monster_states.v / tb_show_events.v / tb_show_models.v / tb_showcase_all.v / tb_show_victory_lose.v
+│   └── tb_show_characters.v / tb_show_monsters.v / tb_show_monster_states.v / tb_show_events.v / tb_show_models.v / tb_show_victory_lose.v
 └── *.py                                    # Strictly offline verification, audit & benchmark scripts
 ```
 
@@ -113,8 +113,8 @@ vvp sim/funger_play.out
 ```bash
 # Functional & Integration TBs (inside funger_terminal/)
 iverilog -Wall -g2012 -I src -o sim/tb_damage_alu.out tb/tb_damage_alu.v src/damage_alu.v && vvp sim/tb_damage_alu.out
-iverilog -Wall -g2012 -I src -o sim/tb_game_check.out tb/tb_game_check.v src/*.v && vvp sim/tb_game_check.out
-iverilog -Wall -g2012 -I src -o sim/tb_battle_auto.out tb/tb_battle_auto.v src/*.v && vvp sim/tb_battle_auto.out
+iverilog -Wall -g2012 -I src -I sim -o sim/tb_full_map_victory.out tb/tb_full_map_victory.v src/*.v && vvp -n sim/tb_full_map_victory.out
+iverilog -Wall -g2012 -I src -I sim -o sim/tb_dual_mode_top.out tb/tb_dual_mode_top.v src/*.v && vvp -n sim/tb_dual_mode_top.out
 iverilog -Wall -g2012 -I src -o sim/tb_dual_mode_top.out tb/tb_dual_mode_top.v src/*.v && vvp sim/tb_dual_mode_top.out
 
 # TrueColor ANSI Hardware ROM Galleries (36 monsters tri-state, heroes, items)

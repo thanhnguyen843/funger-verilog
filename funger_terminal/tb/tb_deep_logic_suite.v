@@ -2,10 +2,10 @@
 // DEEP HARDWARE VERIFICATION SUITE: tb_deep_logic_suite.v
 // Exhaustive First-Principles Logic & Asynchronous/Timing Verification:
 //   Stage A: LFSR Galois PRNG Bit-Width, Scaling & Truncation Elimination Audit
-//   Stage B: Inventory RAM Non-Blocking Priority Overwrite & Draft Protection Audit
+//   Stage B: Inventory RAM solo load / consume / receive Audit (FIX_PLAN 4.4)
 //   Stage C: Sanity & Hunger Unit (solo rules, FIX_PLAN 4.5) Audit
 //   Stage D: Tactical Stance Coprocessor Power Grid Modifiers Audit
-//   Stage E: Collision Unit 720-bit Mask Capacity vs 16-Buffer Respawn Immunity
+//   Stage E: Collision Unit 720-bit Cleared Mask Audit (FIX_PLAN 4.7)
 // ============================================================================
 
 `timescale 1ns / 1ps
@@ -23,7 +23,8 @@ module tb_deep_logic_suite;
     // ========================================================================
     // STAGE A: RNG UNIT VERIFICATION
     // ========================================================================
-    reg         rng_step_en;
+    reg         rng_roll_req;
+    wire        rng_roll_busy, rng_roll_valid;
     reg  [31:0] rng_seed;
     wire [31:0] rng_lfsr_val;
     wire        rng_bit_50;
@@ -33,7 +34,9 @@ module tb_deep_logic_suite;
     rng_unit u_rng_dut (
         .clk            (clk),
         .rst_n          (rst_n),
-        .step_en        (rng_step_en),
+        .roll_req       (rng_roll_req),
+        .roll_busy      (rng_roll_busy),
+        .roll_valid     (rng_roll_valid),
         .seed_val       (rng_seed),
         .lfsr_val       (rng_lfsr_val),
         .rand_bit_50    (rng_bit_50),
@@ -44,64 +47,44 @@ module tb_deep_logic_suite;
     // ========================================================================
     // STAGE B: INVENTORY RAM VERIFICATION
     // ========================================================================
-    reg  [1:0]  inv_active_in;
-    wire [1:0]  inv_active_out;
-    wire [3:0]  inv_c0_id, inv_c1_id, inv_c2_id, inv_c3_id;
-    wire [7:0]  inv_c0_hp, inv_c1_hp, inv_c2_hp, inv_c3_hp;
-    wire [7:0]  inv_c0_max, inv_c1_max, inv_c2_max, inv_c3_max;
-    wire [7:0]  inv_poppy_qty, inv_marijuana_qty, inv_key_qty;
-    wire        inv_all_fainted;
-
-    reg         inv_draft_load_en;
-    reg  [3:0]  inv_d_c0, inv_d_c1, inv_d_c2, inv_d_c3;
-    reg  [7:0]  inv_d_m0, inv_d_m1, inv_d_m2, inv_d_m3;
-    reg         inv_hp_update_en;
-    reg  [1:0]  inv_target_idx;
-    reg  [7:0]  inv_new_hp;
+    reg         inv_load_en;
+    reg  [3:0]  inv_load_id;
+    reg  [7:0]  inv_load_max;
+    reg         inv_hp_we;
+    reg  [7:0]  inv_hp_wdata;
     reg         inv_item_consume_en;
     reg  [3:0]  inv_consume_type;
     reg         inv_item_receive_en;
     reg  [3:0]  inv_recv_type;
     reg  [7:0]  inv_recv_amt;
+    wire [3:0]  inv_hero_id;
+    wire [7:0]  inv_hp, inv_max_hp;
+    wire [7:0]  inv_totem, inv_poppy;
+    wire [1:0]  inv_key;
 
     inventory_ram u_inv_dut (
         .clk              (clk),
         .rst_n            (rst_n),
-        .active_idx_in    (inv_active_in),
-        .active_idx_out   (inv_active_out),
-        .char0_id         (inv_c0_id),
-        .char1_id         (inv_c1_id),
-        .char2_id         (inv_c2_id),
-        .char3_id         (inv_c3_id),
-        .char0_hp         (inv_c0_hp),
-        .char1_hp         (inv_c1_hp),
-        .char2_hp         (inv_c2_hp),
-        .char3_hp         (inv_c3_hp),
-        .char0_max_hp     (inv_c0_max),
-        .char1_max_hp     (inv_c1_max),
-        .char2_max_hp     (inv_c2_max),
-        .char3_max_hp     (inv_c3_max),
-        .poppy_qty        (inv_poppy_qty),
-        .marijuana_qty    (inv_marijuana_qty),
-        .key_qty          (inv_key_qty),
-        .draft_load_en    (inv_draft_load_en),
-        .draft_c0_id      (inv_d_c0),
-        .draft_c1_id      (inv_d_c1),
-        .draft_c2_id      (inv_d_c2),
-        .draft_c3_id      (inv_d_c3),
-        .draft_c0_max     (inv_d_m0),
-        .draft_c1_max     (inv_d_m1),
-        .draft_c2_max     (inv_d_m2),
-        .draft_c3_max     (inv_d_m3),
-        .hp_update_en     (inv_hp_update_en),
-        .target_char_idx  (inv_target_idx),
-        .new_hp_val       (inv_new_hp),
+        .load_en          (inv_load_en),
+        .load_hero_id     (inv_load_id),
+        .load_max_hp      (inv_load_max),
+        .hp_we            (inv_hp_we),
+        .hp_wdata         (inv_hp_wdata),
         .item_consume_en  (inv_item_consume_en),
         .consume_item_type(inv_consume_type),
         .item_receive_en  (inv_item_receive_en),
         .receive_item_type(inv_recv_type),
         .receive_amount   (inv_recv_amt),
-        .team_all_fainted (inv_all_fainted)
+        .hero_id          (inv_hero_id),
+        .hero_hp          (inv_hp),
+        .hero_max_hp      (inv_max_hp),
+        .cnt_totem        (inv_totem),
+        .cnt_poppy        (inv_poppy),
+        .cnt_herb         (),
+        .cnt_bread        (),
+        .cnt_meat         (),
+        .cnt_vial         (),
+        .cnt_key          (inv_key)
     );
 
     // ========================================================================
@@ -183,35 +166,31 @@ module tb_deep_logic_suite;
     // ========================================================================
     // STAGE E: COLLISION & NAVIGATION UNIT VERIFICATION
     // ========================================================================
-    reg  signed [31:0] col_x, col_y;
-    reg  signed [31:0] col_dx, col_dy;
-    reg  [15:0]        col_legacy_valid;
-    reg  [127:0]       col_legacy_x;
-    reg  [127:0]       col_legacy_y;
-    reg  [719:0]       col_mask;
-    wire signed [31:0] col_out_x, col_out_y;
-    wire               col_blocked;
-    wire               col_mon;
-    wire               col_chest;
-    wire               col_gate;
-    wire [2:0]         col_tile;
+    reg  [5:0]   col_x;
+    reg  [4:0]   col_y;
+    reg  [1:0]   col_dir;       // 0 up, 1 down, 2 left, 3 right
+    reg  [719:0] col_mask;
+    wire [5:0]   col_out_x;
+    wire [4:0]   col_out_y;
+    wire [9:0]   col_idx;
+    wire         col_blocked, col_mon, col_chest, col_gate, col_cleared;
+    wire [2:0]   col_tile, col_obstacle;
 
     collision_unit u_col_dut (
-        .curr_x          (col_x),
-        .curr_y          (col_y),
-        .dir_dx          (col_dx),
-        .dir_dy          (col_dy),
-        .cleared_valid   (col_legacy_valid),
-        .cleared_coords_x(col_legacy_x),
-        .cleared_coords_y(col_legacy_y),
-        .cleared_mask    (col_mask),
-        .next_x          (col_out_x),
-        .next_y          (col_out_y),
-        .is_blocked      (col_blocked),
-        .is_monster      (col_mon),
-        .is_chest        (col_chest),
-        .is_gate         (col_gate),
-        .dest_tile       (col_tile)
+        .curr_x        (col_x),
+        .curr_y        (col_y),
+        .dir           (col_dir),
+        .cleared_mask  (col_mask),
+        .next_x        (col_out_x),
+        .next_y        (col_out_y),
+        .idx           (col_idx),
+        .is_blocked    (col_blocked),
+        .is_monster    (col_mon),
+        .is_chest      (col_chest),
+        .is_gate       (col_gate),
+        .dest_tile     (col_tile),
+        .dest_obstacle (col_obstacle),
+        .is_cleared    (col_cleared)
     );
 
     // Helper task to check boolean conditions
@@ -231,6 +210,7 @@ module tb_deep_logic_suite;
 
     integer i, k;
     integer nonzero_pct_count;
+    integer bad_burst;
     integer max_pct_val, min_pct_val;
     integer bucket_counts [0:9];
 
@@ -242,16 +222,11 @@ module tb_deep_logic_suite;
         rst_n = 0;
 
         // Reset all inputs
-        rng_step_en       = 0;
+        rng_roll_req      = 0;
         rng_seed          = 32'hACE1_5729;
 
-        inv_active_in     = 2'd0;
-        inv_draft_load_en = 0;
-        inv_d_c0 = 0; inv_d_c1 = 0; inv_d_c2 = 0; inv_d_c3 = 0;
-        inv_d_m0 = 0; inv_d_m1 = 0; inv_d_m2 = 0; inv_d_m3 = 0;
-        inv_hp_update_en  = 0;
-        inv_target_idx    = 0;
-        inv_new_hp       = 0;
+        inv_load_en = 0; inv_load_id = 0; inv_load_max = 0;
+        inv_hp_we   = 0; inv_hp_wdata = 0;
         inv_item_consume_en = 0;
         inv_consume_type  = 0;
         inv_item_receive_en = 0;
@@ -278,9 +253,7 @@ module tb_deep_logic_suite;
         st_base_def       = 8'd20;
         st_hard_mode      = 0;
 
-        col_x = 2; col_y = 2; col_dx = 0; col_dy = 0;
-        col_legacy_valid = 0;
-        col_legacy_x = 0; col_legacy_y = 0;
+        col_x = 2; col_y = 2; col_dir = 2'd3;
         col_mask = 720'd0;
 
         #25 rst_n = 1;
@@ -295,16 +268,23 @@ module tb_deep_logic_suite;
         // --------------------------------------------------------------------
         $display("\n[*] --- STAGE A: LFSR Galois PRNG Bit-Width & 0..99 Scaling Proof ---");
         nonzero_pct_count = 0;
+        bad_burst = 0;
         max_pct_val = 0;
         min_pct_val = 100;
         for (k = 0; k < 10; k = k + 1) bucket_counts[k] = 0;
 
         for (i = 0; i < 2000; i = i + 1) begin
             @(posedge clk);
-            rng_step_en <= 1'b1;
+            rng_roll_req <= 1'b1;
             @(posedge clk);
-            rng_step_en <= 1'b0;
-            #1;
+            rng_roll_req <= 1'b0;
+            k = 0;
+            @(negedge clk);
+            while (rng_roll_valid !== 1'b1 && k < 100) begin
+                if (rng_roll_busy) k = k + 1;
+                @(negedge clk);
+            end
+            if (k != 32) bad_burst = bad_burst + 1;
 
             if (rng_rand_pct > 0) nonzero_pct_count = nonzero_pct_count + 1;
             if (rng_rand_pct > max_pct_val) max_pct_val = rng_rand_pct;
@@ -315,7 +295,7 @@ module tb_deep_logic_suite;
             end
         end
 
-        // Assert that rand_pct != 0 bug is permanently resolved
+        check_condition(bad_burst == 0, "RNG Proof: every roll is a 32-clock burst (roll_busy high 32 clocks)");
         check_condition(nonzero_pct_count > 1950, "RNG Proof: rand_pct is NOT stuck at 0 (>98% non-zero samples across 2000 steps)");
         check_condition(max_pct_val >= 95, "RNG Proof: Upper bound scaling reaches full 0..99 range (max >= 95)");
         check_condition(min_pct_val <= 5, "RNG Proof: Lower bound scaling reaches full 0..99 range (min <= 5)");
@@ -324,37 +304,32 @@ module tb_deep_logic_suite;
         // --------------------------------------------------------------------
         // STAGE B: INVENTORY RAM DRAFT OVERWRITE FIX AUDIT
         // --------------------------------------------------------------------
-        $display("\n[*] --- STAGE B: Inventory RAM Draft Protection & Active Index Audit ---");
+        $display("\n[*] --- STAGE B: Solo Inventory RAM Load / HP / Item Audit ---");
 
-        // Setup: Draft load with active_idx_in driven to 2'd3 (simulating external bus state)
         @(posedge clk);
-        inv_active_in     <= 2'd3;
-        inv_draft_load_en <= 1'b1;
-        inv_d_c0 <= 4'd1; inv_d_c1 <= 4'd2; inv_d_c2 <= 4'd3; inv_d_c3 <= 4'd4;
-        inv_d_m0 <= 8'd100; inv_d_m1 <= 8'd120; inv_d_m2 <= 8'd140; inv_d_m3 <= 8'd160;
+        inv_load_en <= 1'b1; inv_load_id <= 4'd2; inv_load_max <= 8'd181;
         @(posedge clk);
-        inv_draft_load_en <= 1'b0;
-        #1;
+        inv_load_en <= 1'b0;
+        @(posedge clk); #1;
+        check_condition(inv_hero_id === 4'd2 && inv_hp === 8'd181 && inv_max_hp === 8'd181, "Inventory RAM: load sets hero, HP = max HP");
+        check_condition(inv_totem === 8'd1 && inv_poppy === 8'd3 && inv_key === 2'd0, "Inventory RAM: D'arce starts with 1 Totem, 3 Poppy, 0 keys");
 
-        check_condition(inv_active_out === 2'd0, "Inventory RAM Fix: r_active_idx reset to 0 upon Draft Load (NOT clobbered by active_idx_in)");
-        check_condition(inv_c0_hp === 8'd100 && inv_c3_hp === 8'd160, "Inventory RAM: Squad HP initialized cleanly to max HP");
+        @(posedge clk);
+        inv_hp_we <= 1'b1; inv_hp_wdata <= 8'd250;
+        @(posedge clk);
+        inv_hp_we <= 1'b0;
+        @(posedge clk); #1;
+        check_condition(inv_hp === 8'd181, "Inventory RAM: HP write is capped at max HP");
 
-        // Verify normal active index switching works when NOT in draft_load_en
-        @(posedge clk);
-        inv_active_in <= 2'd2;
-        @(posedge clk);
-        #1;
-        check_condition(inv_active_out === 2'd2, "Inventory RAM: Switching active index outside draft load functions normally");
-
-        // Verify Item consumption & Receive
-        @(posedge clk);
-        inv_recv_type <= `ITEM_KEY;
-        inv_recv_amt  <= 8'd3;
-        inv_item_receive_en <= 1'b1;
-        @(posedge clk);
-        inv_item_receive_en <= 1'b0;
-        #1;
-        check_condition(inv_key_qty === 8'd3, "Inventory RAM: 4-bit key reception updated cleanly to 3 keys");
+        // 5 keys received one by one: the count stops at 3
+        repeat (5) begin
+            @(posedge clk);
+            inv_recv_type <= `ITEM_KEY; inv_recv_amt <= 8'd1; inv_item_receive_en <= 1'b1;
+            @(posedge clk);
+            inv_item_receive_en <= 1'b0;
+        end
+        @(posedge clk); #1;
+        check_condition(inv_key === 2'd3, "Inventory RAM: keys stop at 3");
 
         // --------------------------------------------------------------------
         // STAGE C: SANITY METER UNIT SYNCHRONOUS TIMING AUDIT
@@ -456,30 +431,31 @@ module tb_deep_logic_suite;
         // --------------------------------------------------------------------
         // STAGE E: COLLISION UNIT 720-BIT MASK AUDIT (ZERO RESPAWN IMMUNITY)
         // --------------------------------------------------------------------
-        $display("\n[*] --- STAGE E: Collision Unit 720-Bit Mask vs Legacy Buffer Audit ---");
+        $display("\n[*] --- STAGE E: Collision Unit 720-Bit Cleared Mask Audit ---");
         // Check moving into Outer Wall at (0, 2)
-        col_x = 1; col_y = 2; col_dx = -1; col_dy = 0;
+        col_x = 6'd1; col_y = 5'd2; col_dir = 2'd2;
         #1;
-        check_condition(col_blocked === 1'b1 && col_out_x === 32'sd1, "Collision Unit: Movement into boundary wall (0, 2) is blocked, position preserved");
+        check_condition(col_blocked === 1'b1, "Collision Unit: Movement into boundary wall (0, 2) is blocked");
 
         // Check moving into Monster at (14, 2)
-        col_x = 13; col_y = 2; col_dx = 1; col_dy = 0;
+        col_x = 6'd13; col_y = 5'd2; col_dir = 2'd3;
         col_mask = 720'd0;
         #1;
+        check_condition(col_idx === 10'd86, "Collision Unit: idx = 36*y + x (14, 2) = 86");
         check_condition(col_mon === 1'b1 && col_blocked === 1'b0, "Collision Unit: Monster encounter detected at (14, 2) when uncleared");
 
-        // Now clear monster at (14, 2) via cleared_mask (index = 2 * 36 + 14 = 86)
+        // The unit reports the map tile plus is_cleared; battle_top combines them
         col_mask[86] = 1'b1;
         #1;
-        check_condition(col_mon === 1'b0 && col_blocked === 1'b0 && col_tile === `TILE_PATH, "Collision Unit: Mask bit 86 cleared -> tile smoothly becomes TILE_PATH without encounter");
+        check_condition(col_cleared === 1'b1 && col_blocked === 1'b0, "Collision Unit: mask bit 86 marks the monster tile cleared and walkable");
 
-        // Simulate 20 defeats exceeding the 16-element circular buffer limit
-        for (i = 0; i < 20; i = i + 1) begin
-            col_mask[100 + i] = 1'b1;
-        end
+        // 20 more clears must not bring it back (the old design kept only 16)
+        for (i = 0; i < 20; i = i + 1) col_mask[100 + i] = 1'b1;
         #1;
-        // Verify tile 86 is STILL cleared (immune to 16-element circular buffer overwrite)
-        check_condition(col_mon === 1'b0 && col_tile === `TILE_PATH, "Collision Unit: Monster at index 86 remains DEFEATED after 20 other clears (Zero-respawn immune)");
+        check_condition(col_cleared === 1'b1, "Collision Unit: tile 86 stays cleared after 20 other clears");
+        col_mask[86] = 1'b0;
+        #1;
+        check_condition(col_cleared === 1'b0 && col_mon === 1'b1, "Collision Unit: only its own mask bit clears a tile");
 
         // --------------------------------------------------------------------
         // FINAL SUMMARY
@@ -490,6 +466,7 @@ module tb_deep_logic_suite;
             $display(">>> ZERO DEFECTS REMAIN ACROSS LOGIC, TIMING, CDC, AND STORAGE INTERFACES. <<<");
         end else begin
             $display(">>> FAILED: %0d / %0d HARDWARE CHECKS FAILED! <<<", errors, total_checks);
+            $fatal(1);
         end
         $display("================================================================================\n");
 

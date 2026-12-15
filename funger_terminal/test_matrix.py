@@ -710,9 +710,9 @@ def test_07_core_verification_tbs():
     print("[*] RUNNING SUITE: TEST 07: Core RTL Verification Testbenches")
     print("=" * 72)
     core_runs = [
-        ("Damage ALU 2x2 Matrix", "tb_damage_alu.out", "ALL ALU TEST CASES PASSED SUCCESSFULLY!"),
+        ("Damage ALU 2x2 Matrix", "tb_damage_alu.out", "ALU CHECKS PASSED SUCCESSFULLY!"),
         ("Deep Logic Suite", "deep_test.out", "FIRST-PRINCIPLES HARDWARE VERIFICATION CHECKS PASSED!"),
-        ("50k FSM Random Fuzzer", "fuzz_sim.out", "FSM RANDOM FUZZING: 100% PASS"),
+        ("50k FSM Random Fuzzer", "fuzz_sim.out", "[PASS] tb_fsm_fuzzer"),
         ("Tri-State Monster Morphology (36x3)", "tb_show_monster_states.out", "Tri-State Postural Morphology & Amber Palette showcase complete for all 36 monsters!"),
     ]
     passed = True
