@@ -690,7 +690,9 @@ module battle_top (
         .rst_n               (rst_n),
         .active              (game_state == `GS_BATTLE),
         .enter_battle        (fsm_enter_battle),
-        .key_valid           (key_valid),
+        // Loot is written one item per clock: a key taken before the last write
+        // would leave GS_BATTLE with the write pending and ready low forever.
+        .key_valid           (key_valid && !loot_commit_busy),
         .key_cmd             (key_cmd),
         .key_num             (key_num),
         .pouch_done_used     (pouch_done_used),
@@ -1112,7 +1114,9 @@ module battle_top (
     // 4. TOP-LEVEL OUTPUT MUXES & READY SIGNAL
     // ========================================================================
     always @(*) begin
-        cmenu_mode        = fsm_cmenu_mode;
+        // 0 main, 1 limb, 2 skill (§4.1.1), 3 = pouch open in battle: the UI has
+        // no other port that tells B_POUCH apart from the main menu.
+        cmenu_mode        = (b_state == `B_POUCH) ? 2'd3 : fsm_cmenu_mode;
         coin_prompt       = fsm_coin_prompt;
         coin_cursor       = fsm_coin_cursor;
         coin_result_valid = fsm_coin_result_valid;
