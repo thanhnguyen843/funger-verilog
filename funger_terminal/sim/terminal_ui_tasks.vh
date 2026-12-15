@@ -18,7 +18,8 @@
 // Included inside testbench module (no module/endmodule wrapper, §6.1)
 // All ROM and sprite lookups use explicit hardware ports (zero hierarchical calls, §6.2)
 
-    reg signed [31:0] ui_map_x, ui_map_y;
+    reg  [5:0]        ui_map_x;
+    reg  [4:0]        ui_map_y;
     wire [2:0]        ui_map_tile;
     map_rom u_ui_map (
         .in_x    (ui_map_x),
@@ -29,15 +30,19 @@
     reg  [3:0]   ui_char_id;
     reg          ui_char_hard;
     wire [7:0]   ui_char_hp, ui_char_atk, ui_char_def;
-    wire [255:0] ui_char_name, ui_char_class;
+    wire [6:0]   ui_char_dodge;
+    wire [7:0]   ui_char_max_tox, ui_char_max_mind;
+    wire [3:0]   ui_char_bag_cap;
     character_rom u_ui_char_db (
         .char_id     (ui_char_id),
         .is_hard_mode(ui_char_hard),
         .char_hp     (ui_char_hp),
         .char_atk    (ui_char_atk),
         .char_def    (ui_char_def),
-        .char_name   (ui_char_name),
-        .char_class  (ui_char_class)
+        .char_dodge  (ui_char_dodge),
+        .char_max_tox(ui_char_max_tox),
+        .char_bag_cap(ui_char_bag_cap),
+        .char_max_mind(ui_char_max_mind)
     );
 
     reg  [3:0]  ui_sr_hero_id;
@@ -121,10 +126,29 @@
         input  signed [31:0] y;
         output [2:0]         tile_out;
         begin
-            ui_map_x = x;
-            ui_map_y = y;
+            ui_map_x = x[5:0];
+            ui_map_y = y[4:0];
             #1;
             tile_out = ui_map_tile;
+        end
+    endtask
+
+    // Hero name / class text table (moved out of src/character_rom.v per §4.6)
+    task hero_class_text;
+        input  [3:0]   cid;
+        output [255:0] nm_o, cl_o;
+        begin
+            case (cid)
+                4'd1: begin nm_o = "Cahara"; cl_o = "Mercenary (Swift Rogue)"; end
+                4'd2: begin nm_o = "D'arce"; cl_o = "Holy Knight (Guardian)"; end
+                4'd3: begin nm_o = "Enki"; cl_o = "Dark Priest (Occult Mage)"; end
+                4'd4: begin nm_o = "Ragnvaldr"; cl_o = "Outlander (Berserker)"; end
+                4'd5: begin nm_o = "Le'garde"; cl_o = "Commander (Tactician)"; end
+                4'd6: begin nm_o = "Moonless"; cl_o = "Direhound (Swift Beast)"; end
+                4'd7: begin nm_o = "The Girl"; cl_o = "Innocent Ward (Nimble)"; end
+                4'd8: begin nm_o = "Nas'hrah"; cl_o = "Doom Wizard (Arch-Mage)"; end
+                default: begin nm_o = "Explorer"; cl_o = "Novice Wanderer"; end
+            endcase
         end
     endtask
 
@@ -140,8 +164,7 @@
             hp_o  = ui_char_hp;
             atk_o = ui_char_atk;
             def_o = ui_char_def;
-            nm_o  = ui_char_name;
-            cl_o  = ui_char_class;
+            hero_class_text(cid, nm_o, cl_o);
         end
     endtask
 
@@ -2261,15 +2284,15 @@
         reg [255:0]    rom_name, rom_class;
         begin
             ui_lookup_character(cid, is_hard_mode, hp_v, atk_v, def_v, rom_name, rom_class);
+            dodge_v   = {1'b0, ui_char_dodge};
+            max_tox_v = ui_char_max_tox;
+            bag_cap_v = {4'd0, ui_char_bag_cap};
             case (cid)
                 4'd1: begin
                     h_name    = "CAHARA";
                     h_role    = "Mercenary Rogue";
                     phys_s    = "Baseline (0%)";
                     mag_s     = "Baseline (0%)";
-                    dodge_v   = 8'd25;
-                    max_tox_v = 8'd100;
-                    bag_cap_v = 8'd10;
                     trait_s   = "Deep Pockets (2x Bag)";
                     buff_s    = "Food & Herbs +25% Eff";
                     assess_1  = "Versatile rogue. Carries 2x supplies, disarms chest traps";
@@ -2280,9 +2303,6 @@
                     h_role    = "Holy Paladin";
                     phys_s    = "+35% Plate Armor";
                     mag_s     = "-20% Conductive";
-                    dodge_v   = 8'd5;
-                    max_tox_v = 8'd100;
-                    bag_cap_v = 8'd5;
                     trait_s   = "Iron Armor (-35% Phys)";
                     buff_s    = "Prayer 0% Tox, Break #";
                     assess_1  = "Supreme tank. Heavy plate reduces physical wounds by 35%,";
@@ -2293,9 +2313,6 @@
                     h_role    = "Dark Occultist";
                     phys_s    = "-25% Frail Body";
                     mag_s     = "+40% Occult Ward";
-                    dodge_v   = 8'd10;
-                    max_tox_v = 8'd100;
-                    bag_cap_v = 8'd5;
                     trait_s   = "Eldritch (+5 Mind/turn)";
                     buff_s    = "Dispel Hexen Seals";
                     assess_1  = "Supreme arcane firepower. Black Orb pierces armor and";
@@ -2306,9 +2323,6 @@
                     h_role    = "Outlander Berserker";
                     phys_s    = "+15% Tough Muscle";
                     mag_s     = "-10% Primal";
-                    dodge_v   = 8'd5;
-                    max_tox_v = 8'd150;
-                    bag_cap_v = 8'd5;
                     trait_s   = "Beast Gut (150% MaxTox)";
                     buff_s    = "Bloodlust <35%, Meat 2x";
                     assess_1  = "Unstoppable juggernaut. Tolerates 150% herb toxicity, gets";
@@ -2319,9 +2333,6 @@
                     h_role    = "Tactician Commander";
                     phys_s    = "Baseline (0%)";
                     mag_s     = "Baseline (0%)";
-                    dodge_v   = 8'd15;
-                    max_tox_v = 8'd100;
-                    bag_cap_v = 8'd5;
                     trait_s   = "Precision (+35% Sever)";
                     buff_s    = "Vial+50% ATK, Trap-Safe";
                     assess_1  = "Disciplined tactician. Disarms chest traps like Cahara and";
@@ -2332,9 +2343,6 @@
                     h_role    = "Ancient Direhound";
                     phys_s    = "+10% Thick Hide";
                     mag_s     = "Baseline (0%)";
-                    dodge_v   = 8'd30;
-                    max_tox_v = 8'd100;
-                    bag_cap_v = 8'd5;
                     trait_s   = "Feral (0% Herb Tox)";
                     buff_s    = "Meat +40 HP, Crawl =";
                     assess_1  = "High-speed predator with 30% base evasion and 0% toxicity";
@@ -2345,9 +2353,6 @@
                     h_role    = "Innocent Ward";
                     phys_s    = "Baseline (0%)";
                     mag_s     = "+30% Holy Ward";
-                    dodge_v   = 8'd35;
-                    max_tox_v = 8'd100;
-                    bag_cap_v = 8'd5;
                     trait_s   = "Serenity (Dread Immune)";
                     buff_s    = "-10% Tox/turn, Crawl =";
                     assess_1  = "Miraculous survivor. 35% evasion, immune to Dread Aura,";
@@ -2358,9 +2363,6 @@
                     h_role    = "Doom Wizard Head";
                     phys_s    = "-20% Fragile Skull";
                     mag_s     = "+35% Arch-Mage";
-                    dodge_v   = 8'd15;
-                    max_tox_v = 8'd100;
-                    bag_cap_v = 8'd5;
                     trait_s   = "Undead (0 Hng, 0% Tox)";
                     buff_s    = "No Guard/Herb; Vial +HP";
                     assess_1  = "Floating head of destruction. Never hungers or overdoses";
@@ -2371,9 +2373,6 @@
                     h_role    = "Novice Wanderer";
                     phys_s    = "Baseline (0%)";
                     mag_s     = "Baseline (0%)";
-                    dodge_v   = 8'd10;
-                    max_tox_v = 8'd100;
-                    bag_cap_v = 8'd5;
                     trait_s   = "Wanderer Grit";
                     buff_s    = "Standard Rations";
                     assess_1  = "Balanced dungeon wanderer.";
