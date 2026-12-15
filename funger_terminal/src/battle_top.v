@@ -233,27 +233,50 @@ module battle_top (
     );
 
     // --- Chest Unit ---
+    // Vault HP / Totem / game-over and all event codes are resolved by the map
+    // sequencer below, so only the classification and loot outputs are used.
     wire       chest_is_vault, chest_start_mimic;
     wire [3:0] chest_loot_flags;
-    wire [3:0] chest_item1_type, chest_item2_type;
-    wire [7:0] chest_item1_amt, chest_item2_amt;
+    wire       chest_recv_en1, chest_recv_en2;
+    wire [3:0] chest_recv_type1, chest_recv_type2;
+    wire [7:0] chest_recv_amt1, chest_recv_amt2;
     wire [5:0] chest_eval_x = (m_state == M_LOOKUP) ? col_next_x : pos_x;
     wire [4:0] chest_eval_y = (m_state == M_LOOKUP) ? col_next_y : pos_y;
 
+    // roll1 and roll2 are the same rand_pct wire sampled at different times. On
+    // the second roll the Mimic check is already over: mask it, otherwise a loot
+    // roll below 25 would be decoded as a Mimic again and the loot would be lost.
+    wire       chest_mimic_mask = mimic_met || (m_state == M_CHEST_WAIT2);
+
     chest_unit u_chest (
-        .x           (chest_eval_x),
-        .y           (chest_eval_y),
-        .keys        (keys),
-        .mimic_met   (mimic_met),
-        .roll1       (rng_rand_pct),
-        .roll2       (rng_rand_pct),
-        .is_vault    (chest_is_vault),
-        .start_mimic (chest_start_mimic),
-        .loot_flags  (chest_loot_flags),
-        .item1_type  (chest_item1_type),
-        .item1_amt   (chest_item1_amt),
-        .item2_type  (chest_item2_type),
-        .item2_amt   (chest_item2_amt)
+        .x                 (chest_eval_x),
+        .y                 (chest_eval_y),
+        .hero_id           (hero_id),
+        .hp                (hero_hp),
+        .cnt_totem         (cnt_totem),
+        .keys              (keys),
+        .mimic_met         (chest_mimic_mask),
+        .roll1             (rng_rand_pct),
+        .roll2             (rng_rand_pct),
+        .is_vault          (chest_is_vault),
+        .start_mimic       (chest_start_mimic),
+        .set_mimic_met     (),
+        .open_chest_screen (),
+        .try_totem_revive  (),
+        .trigger_game_over (),
+        .killer_id         (),
+        .hp_we             (),
+        .new_hp            (),
+        .recv_en1          (chest_recv_en1),
+        .recv_type1        (chest_recv_type1),
+        .recv_amt1         (chest_recv_amt1),
+        .recv_en2          (chest_recv_en2),
+        .recv_type2        (chest_recv_type2),
+        .recv_amt2         (chest_recv_amt2),
+        .loot_flags        (chest_loot_flags),
+        .event_code        (),
+        .event_arg0        (),
+        .event_arg1        ()
     );
 
     // --- Encounter Unit ---
@@ -308,8 +331,7 @@ module battle_top (
     reg        hstatus_set_guard;
     reg        hstatus_set_ale_en;
     reg [2:0]  hstatus_set_ale_val;
-    reg        hstatus_set_scent_en;
-    reg [2:0]  hstatus_set_scent_val;
+    reg        hstatus_set_scent;
     reg        hstatus_set_girl_dodge, hstatus_clear_girl_dodge;
     reg        hstatus_set_half_debuff;
     reg        hstatus_turn_end_en;
@@ -318,25 +340,27 @@ module battle_top (
         .clk              (clk),
         .rst_n            (rst_n),
         .load_en          (hstatus_load_en),
-        .battle_reset_en  (hstatus_battle_reset_en),
+        .combat_reset     (hstatus_battle_reset_en),
+        .turn_end         (hstatus_turn_end_en),
+        .totem            (hstatus_totem_en),
+        .max_tox          (hero_max_tox),
         .tox_add_en       (hstatus_tox_add_en),
         .tox_add_val      (hstatus_tox_add_val),
         .tox_sub_en       (hstatus_tox_sub_en),
         .tox_sub_val      (hstatus_tox_sub_val),
         .set_bleed        (hstatus_set_bleed),
-        .clear_bleed      (hstatus_clear_bleed),
-        .set_poison       (1'b0),
-        .clear_poison     (hstatus_clear_poison),
+        .clr_bleed        (hstatus_clear_bleed),
+        .set_poison       (1'b0),           // no rule in §3 poisons the hero
+        .clr_poison       (hstatus_clear_poison),
+        .limb_break_en    (1'b0),           // no rule in §3 breaks hero limbs
+        .limb_break_idx   (3'd0),
         .set_guard        (hstatus_set_guard),
         .set_ale_en       (hstatus_set_ale_en),
         .set_ale_val      (hstatus_set_ale_val),
-        .set_scent_en     (hstatus_set_scent_en),
-        .set_scent_val    (hstatus_set_scent_val),
+        .set_scent        (hstatus_set_scent),
         .set_girl_dodge   (hstatus_set_girl_dodge),
-        .clear_girl_dodge (hstatus_clear_girl_dodge),
+        .clr_girl_dodge   (hstatus_clear_girl_dodge),
         .set_half_debuff  (hstatus_set_half_debuff),
-        .turn_end_en      (hstatus_turn_end_en),
-        .totem_en         (hstatus_totem_en),
         .tox              (hero_tox),
         .bleed            (hero_bleed),
         .poison           (hero_poison),
@@ -465,7 +489,9 @@ module battle_top (
         .legs         (limb_legs),
         .crawling     (enemy_crawling),
         .disarmed     (enemy_disarmed),
-        .l_arm_broken (enemy_l_arm_broken)
+        .l_arm_broken (enemy_l_arm_broken),
+        .hit_breaks_limb (),
+        .hit_kills    ()
     );
 
     // --- Combat Resolver ---
@@ -476,21 +502,21 @@ module battle_top (
         .hero_id          (hero_id),
         .hero_hp          (hero_hp),
         .hero_max_hp      (hero_max_hp),
-        .eff_atk          (stance_eff_atk),
-        .eff_def          (stance_eff_def),
-        .is_panic         (san_is_panic),
+        .stance_eff_atk   (stance_eff_atk),
+        .stance_eff_def   (stance_eff_def),
         .ale_buff_active  (hstatus_ale_buff != 3'd0),
+        .is_panic         (san_is_panic),
         .enemy_atk        (enemy_atk),
         .enemy_def        (enemy_def),
         .enemy_arch       (enemy_arch),
         .enemy_disarmed   (enemy_disarmed),
-        .target_limb      (fsm_target_limb),
-        .lfsr_bits        (rng_lfsr_val[7:0]),
-        .p1_guarding      (fsm_alu_guarding),
-        .p1_item_or_flee  (fsm_alu_item_or_flee),
-        .is_flee_failed   (fsm_alu_flee_failed),
-        .is_lethal_mode   (fsm_alu_is_lethal),
+        .atk_limb         (fsm_target_limb),
+        .guard            (fsm_alu_guarding),
+        .item_used        (fsm_alu_item_or_flee),
+        .flee_failed      (fsm_alu_flee_failed),
+        .is_lethal        (fsm_alu_is_lethal),
         .half_atk_debuff  (hstatus_half_debuff),
+        .lfsr_val         (rng_lfsr_val[7:0]),
         .player_dmg       (combat_player_dmg),
         .enemy_dmg        (combat_enemy_dmg),
         .flee_penalty     (combat_flee_penalty)
@@ -501,16 +527,16 @@ module battle_top (
     wire       skill_ok, skill_turn_used, skill_needs_rng;
     wire       skill_mind_sub_en, skill_mind_add_en;
     wire [7:0] skill_mind_sub_val, skill_mind_add_val;
-    wire       skill_hp_sub_en, skill_hp_add_en;
-    wire [7:0] skill_hp_sub_val, skill_hp_add_val;
+    wire       skill_hp_we;
+    wire [7:0] skill_hp_new;
     wire       skill_tox_add_en;
     wire [7:0] skill_tox_add_val;
     wire       skill_hunger_add_en, skill_hunger_sub_en;
     wire [7:0] skill_hunger_add_val, skill_hunger_sub_val;
-    wire       skill_set_guard, skill_set_scent2, skill_set_girl_dodge, skill_set_half_debuff, skill_set_ale2;
+    wire       skill_set_guard, skill_set_scent, skill_set_girl_dodge, skill_set_half_debuff, skill_set_ale_en;
+    wire [2:0] skill_ale_val;
     wire       skill_escape, skill_item_gain_en;
     wire [3:0] skill_item_gain_type;
-    wire [7:0] skill_ev_extra;
 
     skill_unit u_skill (
         .hero_id          (hero_id),
@@ -522,7 +548,7 @@ module battle_top (
         .enemy_atk        (enemy_atk),
         .enemy_def        (enemy_def),
         .crawling         (enemy_crawling),
-        .ale_buff         (hstatus_ale_buff),
+        .ale_buff_active  (hstatus_ale_buff != 3'd0),
         .rand_pct         (rng_rand_pct),
         .cnt_poppy        (cnt_poppy),
         .cnt_bread        (cnt_bread),
@@ -534,10 +560,8 @@ module battle_top (
         .mind_sub_val     (skill_mind_sub_val),
         .mind_add_en      (skill_mind_add_en),
         .mind_add_val     (skill_mind_add_val),
-        .hp_sub_en        (skill_hp_sub_en),
-        .hp_sub_val       (skill_hp_sub_val),
-        .hp_add_en        (skill_hp_add_en),
-        .hp_add_val       (skill_hp_add_val),
+        .hp_we            (skill_hp_we),
+        .hp_new           (skill_hp_new),
         .tox_add_en       (skill_tox_add_en),
         .tox_add_val      (skill_tox_add_val),
         .hunger_add_en    (skill_hunger_add_en),
@@ -546,33 +570,33 @@ module battle_top (
         .hunger_sub_val   (skill_hunger_sub_val),
         .enemy_dmg_en     (skill_enemy_dmg_en),
         .enemy_dmg        (skill_enemy_dmg),
-        .set_enemy_atk_en (skill_set_atk_en),
-        .new_enemy_atk    (skill_new_atk),
-        .set_enemy_def_en (skill_set_def_en),
-        .new_enemy_def    (skill_new_def),
-        .set_enemy_arch_en(skill_set_arch_en),
-        .new_enemy_arch   (skill_new_arch),
+        .set_atk_en       (skill_set_atk_en),
+        .new_atk          (skill_new_atk),
+        .set_def_en       (skill_set_def_en),
+        .new_def          (skill_new_def),
+        .set_arch_en      (skill_set_arch_en),
+        .new_arch         (skill_new_arch),
         .set_guard        (skill_set_guard),
         .set_crawl        (skill_set_crawl),
-        .set_scent2       (skill_set_scent2),
+        .set_scent        (skill_set_scent),
         .set_girl_dodge   (skill_set_girl_dodge),
         .set_half_debuff  (skill_set_half_debuff),
-        .set_ale2         (skill_set_ale2),
+        .set_ale_en       (skill_set_ale_en),
+        .ale_val          (skill_ale_val),
         .escape           (skill_escape),
         .item_gain_en     (skill_item_gain_en),
-        .item_gain_type   (skill_item_gain_type),
-        .ev_extra         (skill_ev_extra)
+        .item_gain_type   (skill_item_gain_type)
     );
 
     // --- Item Unit (shared between GS_POUCH and B_POUCH) ---
-    wire       item_slot_has_item, item_consume_en, item_turn_used, item_hp_we;
+    wire       item_consume_en, item_turn_used, item_hp_we, item_close_pouch;
     wire [3:0] item_consume_type;
     wire [7:0] item_new_hp;
-    wire       item_tox_add_en, item_tox_sub_en, item_mind_add_en, item_hunger_sub_en;
-    wire [7:0] item_tox_add_val, item_tox_sub_val, item_mind_add_val, item_hunger_sub_val;
+    wire       item_tox_we, item_mind_add_en, item_hunger_sub_en;
+    wire [7:0] item_new_tox, item_mind_add_val, item_hunger_sub_val;
     wire       item_clear_bleed, item_clear_poison, item_set_ale3, item_totem_restore;
     wire [6:0] item_ev_code;
-    wire [7:0] item_ev_arg1;
+    wire [7:0] item_ev_arg0, item_ev_arg1;
 
     item_unit u_item (
         .slot          (pouch_cursor),
@@ -588,26 +612,26 @@ module battle_top (
         .cnt_bread     (cnt_bread),
         .cnt_meat      (cnt_meat),
         .cnt_vial      (cnt_vial),
-        .slot_has_item (item_slot_has_item),
+        .cnt_key       (keys),
         .consume_en    (item_consume_en),
         .consume_type  (item_consume_type),
         .turn_used     (item_turn_used),
         .hp_we         (item_hp_we),
         .new_hp        (item_new_hp),
-        .tox_add_en    (item_tox_add_en),
-        .tox_add_val   (item_tox_add_val),
-        .tox_sub_en    (item_tox_sub_en),
-        .tox_sub_val   (item_tox_sub_val),
+        .tox_we        (item_tox_we),
+        .new_tox       (item_new_tox),
         .mind_add_en   (item_mind_add_en),
         .mind_add_val  (item_mind_add_val),
         .hunger_sub_en (item_hunger_sub_en),
         .hunger_sub_val(item_hunger_sub_val),
         .clear_bleed   (item_clear_bleed),
         .clear_poison  (item_clear_poison),
-        .set_ale3      (item_set_ale3),
+        .set_ale_3     (item_set_ale3),
         .totem_restore (item_totem_restore),
-        .ev_code       (item_ev_code),
-        .ev_arg1       (item_ev_arg1)
+        .close_pouch   (item_close_pouch),
+        .event_code    (item_ev_code),
+        .event_arg0    (item_ev_arg0),
+        .event_arg1    (item_ev_arg1)
     );
 
     // --- Loot Unit ---
@@ -653,8 +677,12 @@ module battle_top (
     reg        fsm_enter_battle;
     reg        pouch_done_used, pouch_done_cancel;
 
-    wire [7:0] skill_ev_arg1_mux = (hero_id == 4'd1 && fsm_skill_idx == 2'd2) ? skill_ev_extra :
-                                   (hero_id == 4'd6 && fsm_skill_idx == 2'd1) ? skill_ev_extra :
+    // EV_SKILL arg1 (§4.1.3): damage, except Steal (0 bag full, 1 Poppy, 2 Bread)
+    // and Moon Howl (1 = enemy now crawling)
+    wire [7:0] steal_ev_arg = !skill_item_gain_en                   ? 8'd0 :
+                              (skill_item_gain_type == `ITEM_POPPY) ? 8'd1 : 8'd2;
+    wire [7:0] skill_ev_arg1_mux = (hero_id == 4'd1 && fsm_skill_idx == 2'd2) ? steal_ev_arg :
+                                   (hero_id == 4'd6 && fsm_skill_idx == 2'd1) ? {7'd0, skill_set_crawl} :
                                    skill_enemy_dmg;
 
     battle_fsm u_battle_fsm (
@@ -746,28 +774,27 @@ module battle_top (
     wire pouch_active = (game_state == `GS_POUCH) ||
                         ((game_state == `GS_BATTLE) && (b_state == `B_POUCH));
 
-    wire pouch_confirm_use = pouch_active && key_valid && (key_cmd == `KEY_CONFIRM) &&
-                             (pouch_cursor <= 3'd5) && item_slot_has_item;
-
-    wire pouch_confirm_empty = pouch_active && key_valid && (key_cmd == `KEY_CONFIRM) &&
-                               (pouch_cursor <= 3'd5) && !item_slot_has_item;
-
-    wire pouch_confirm_key = pouch_active && key_valid && (key_cmd == `KEY_CONFIRM) &&
-                             (pouch_cursor == 3'd6);
+    wire pouch_confirm     = pouch_active && key_valid && (key_cmd == `KEY_CONFIRM);
+    wire pouch_confirm_use = pouch_confirm && item_turn_used;
 
     wire pouch_close_req = pouch_active && key_valid &&
                            ((key_cmd == `KEY_POUCH) || (key_cmd == `KEY_BACK) ||
                             (key_cmd == `KEY_QUIT)  ||
-                            ((key_cmd == `KEY_CONFIRM) && (pouch_cursor == 3'd7)));
-
-    // Helper sums (saturated at 255) for skill HP add
-    wire [8:0] skill_hp_add_sum  = {1'b0, hero_hp} + {1'b0, skill_hp_add_val};
-    wire [7:0] skill_hp_add_sat  = (skill_hp_add_sum > {1'b0, hero_max_hp}) ? hero_max_hp : skill_hp_add_sum[7:0];
-    wire [7:0] skill_hp_sub_min1 = (hero_hp > skill_hp_sub_val) ? (hero_hp - skill_hp_sub_val) : 8'd1;
+                            ((key_cmd == `KEY_CONFIRM) && item_close_pouch));
 
     // Helper for upkeep bleed/poison drain
     wire [7:0] upkeep_drain = (hero_bleed ? 8'd4 : 8'd0) + (hero_poison ? 8'd5 : 8'd0);
     wire [7:0] upkeep_hp_next = (hero_hp > upkeep_drain) ? (hero_hp - upkeep_drain) : 8'd0;
+
+    // Mind upkeep (§3.12 step 1): Enki +5 FIRST, then Terror aura -12. Each step
+    // clamps, so the order matters near 0 and near max Mind. sanity_meter_unit
+    // applies sub before add, so the final value is written as (sub all, add new).
+    wire       upkeep_enki   = (hero_id == 4'd3);
+    wire       upkeep_terror = (enemy_arch == `ARCHETYPE_TERROR) && (hero_id != 4'd7) && (hero_id != 4'd8);
+    wire [8:0] upkeep_mind_sum  = {1'b0, hero_mind} + (upkeep_enki ? 9'd5 : 9'd0);
+    wire [7:0] upkeep_mind_add  = (upkeep_mind_sum > {1'b0, hero_max_mind}) ? hero_max_mind : upkeep_mind_sum[7:0];
+    wire [7:0] upkeep_mind_next = !upkeep_terror ? upkeep_mind_add :
+                                  (upkeep_mind_add > 8'd12) ? (upkeep_mind_add - 8'd12) : 8'd0;
 
     // Helper for enemy strike / coin fail
     wire [7:0] strike_hp_next = (hero_hp > combat_enemy_dmg) ? (hero_hp - combat_enemy_dmg) : 8'd0;
@@ -814,8 +841,7 @@ module battle_top (
         hstatus_set_guard       = 1'b0;
         hstatus_set_ale_en      = 1'b0;
         hstatus_set_ale_val     = 3'd0;
-        hstatus_set_scent_en    = 1'b0;
-        hstatus_set_scent_val   = 3'd0;
+        hstatus_set_scent       = 1'b0;
         hstatus_set_girl_dodge  = 1'b0;
         hstatus_clear_girl_dodge= 1'b0;
         hstatus_set_half_debuff = 1'b0;
@@ -914,10 +940,10 @@ module battle_top (
                 end
 
                 M_CHEST_WAIT2: begin
-                    if (rng_valid && chest_item1_type != `ITEM_NONE && chest_item1_amt > 8'd0) begin
+                    if (rng_valid && chest_recv_en1) begin
                         inv_recv_en   = 1'b1;
-                        inv_recv_type = chest_item1_type;
-                        inv_recv_amt  = chest_item1_amt;
+                        inv_recv_type = chest_recv_type1;
+                        inv_recv_amt  = chest_recv_amt1;
                     end
                 end
 
@@ -947,10 +973,11 @@ module battle_top (
             inv_consume_type    = item_consume_type;
             inv_hp_we           = item_hp_we;
             inv_hp_wdata        = item_new_hp;
-            hstatus_tox_add_en  = item_tox_add_en;
-            hstatus_tox_add_val = item_tox_add_val;
-            hstatus_tox_sub_en  = item_tox_sub_en;
-            hstatus_tox_sub_val = item_tox_sub_val;
+            // Absolute Tox write: hero_status_unit subtracts first, then adds
+            hstatus_tox_sub_en  = item_tox_we;
+            hstatus_tox_sub_val = hero_tox;
+            hstatus_tox_add_en  = item_tox_we;
+            hstatus_tox_add_val = item_new_tox;
             hstatus_clear_bleed = item_clear_bleed;
             hstatus_clear_poison= item_clear_poison;
             hstatus_totem_en    = item_totem_restore;
@@ -963,7 +990,7 @@ module battle_top (
             san_hunger_sub_en   = item_hunger_sub_en;
             san_hunger_sub_val  = item_hunger_sub_val;
 
-            if (game_state == `GS_BATTLE && item_turn_used)
+            if (game_state == `GS_BATTLE)
                 pouch_done_used = 1'b1;
         end else if (pouch_close_req) begin
             if (game_state == `GS_BATTLE)
@@ -985,27 +1012,17 @@ module battle_top (
                 san_hunger_sub_en  = skill_hunger_sub_en;
                 san_hunger_sub_val = skill_hunger_sub_val;
 
-                if (skill_hp_add_en) begin
-                    inv_hp_we    = 1'b1;
-                    inv_hp_wdata = skill_hp_add_sat;
-                end else if (skill_hp_sub_en) begin
-                    inv_hp_we    = 1'b1;
-                    inv_hp_wdata = skill_hp_sub_min1;
-                end
+                inv_hp_we    = skill_hp_we;
+                inv_hp_wdata = skill_hp_new;
 
                 hstatus_tox_add_en      = skill_tox_add_en;
                 hstatus_tox_add_val     = skill_tox_add_val;
                 hstatus_set_guard       = skill_set_guard;
                 hstatus_set_girl_dodge  = skill_set_girl_dodge;
                 hstatus_set_half_debuff = skill_set_half_debuff;
-                if (skill_set_scent2) begin
-                    hstatus_set_scent_en  = 1'b1;
-                    hstatus_set_scent_val = 3'd2;
-                end
-                if (skill_set_ale2) begin
-                    hstatus_set_ale_en  = 1'b1;
-                    hstatus_set_ale_val = 3'd2;
-                end
+                hstatus_set_scent       = skill_set_scent;
+                hstatus_set_ale_en      = skill_set_ale_en;
+                hstatus_set_ale_val     = skill_ale_val;
                 if (skill_item_gain_en) begin
                     inv_recv_en   = 1'b1;
                     inv_recv_type = skill_item_gain_type;
@@ -1018,13 +1035,11 @@ module battle_top (
                     hstatus_tox_sub_en  = 1'b1;
                     hstatus_tox_sub_val = 8'd10;
                 end
-                if (hero_id == 4'd3) begin
-                    san_mind_add_en  = 1'b1;
-                    san_mind_add_val = 8'd5;
-                end
-                if (enemy_arch == `ARCHETYPE_TERROR && hero_id != 4'd7 && hero_id != 4'd8) begin
+                if (upkeep_enki || upkeep_terror) begin
                     san_mind_sub_en  = 1'b1;
-                    san_mind_sub_val = 8'd12;
+                    san_mind_sub_val = hero_mind;
+                    san_mind_add_en  = 1'b1;
+                    san_mind_add_val = upkeep_mind_next;
                 end
                 if (hero_bleed || hero_poison) begin
                     inv_hp_we    = 1'b1;
@@ -1183,18 +1198,10 @@ module battle_top (
                     default: ;
                 endcase
 
-                if (pouch_confirm_use) begin
+                if (pouch_confirm && !item_close_pouch) begin
                     event_code <= item_ev_code;
-                    event_arg0 <= {5'd0, pouch_cursor};
+                    event_arg0 <= item_ev_arg0;
                     event_arg1 <= item_ev_arg1;
-                end else if (pouch_confirm_empty) begin
-                    event_code <= `EV_ITEM_EMPTY;
-                    event_arg0 <= {5'd0, pouch_cursor};
-                    event_arg1 <= 8'd0;
-                end else if (pouch_confirm_key) begin
-                    event_code <= `EV_KEY_INFO;
-                    event_arg0 <= {6'd0, keys};
-                    event_arg1 <= 8'd0;
                 end else if (pouch_close_req && game_state == `GS_POUCH) begin
                     game_state <= `GS_MAP;
                     event_code <= `EV_POUCH_RETURN;
@@ -1465,9 +1472,9 @@ module battle_top (
                                 event_code <= `EV_CHEST_LOOT;
                                 event_arg0 <= {2'b00, pos_x};
                                 event_arg1 <= {3'b000, pos_y};
-                                if (chest_item2_type != `ITEM_NONE && chest_item2_amt > 8'd0) begin
-                                    pending_chest_item2_type <= chest_item2_type;
-                                    pending_chest_item2_amt  <= chest_item2_amt;
+                                if (chest_recv_en2) begin
+                                    pending_chest_item2_type <= chest_recv_type2;
+                                    pending_chest_item2_amt  <= chest_recv_amt2;
                                     m_state                  <= M_CHEST_GRANT2;
                                 end else begin
                                     game_state <= `GS_CHEST_SCREEN;
