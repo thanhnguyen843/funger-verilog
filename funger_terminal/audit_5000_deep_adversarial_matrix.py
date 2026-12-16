@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 ================================================================================
-5,000-TEST EXHAUSTIVE DEEP ADVERSARIAL & COMBINATORIAL VERIFICATION ENGINE
+EXHAUSTIVE DEEP ADVERSARIAL & COMBINATORIAL VERIFICATION ENGINE
 Fear & Hunger: Terminal Labyrinth - Solo Explorer Hardware-Software Co-Design
 ================================================================================
 Mục tiêu:
@@ -144,7 +144,7 @@ def run_suite_1_combinatorial_combat(start_idx=1, count=500):
             failures.append((test_id, f"Monster {mid} dmg overflow/underflow: {dmg}"))
         test_id += 1
 
-    return count, len(failures), failures
+    return test_id - start_idx, len(failures), failures
 
 def run_suite_2_boundary_arithmetic(start_idx=501, count=500):
     """Suite 2: Boundary Value, Clamping & Extreme Arithmetic Injections"""
@@ -192,7 +192,7 @@ def run_suite_2_boundary_arithmetic(start_idx=501, count=500):
             failures.append((test_id, f"8-bit clamp failed on {raw_val}: {clamped}"))
         test_id += 1
 
-    return count, len(failures), failures
+    return test_id - start_idx, len(failures), failures
 
 def run_suite_3_metabolic_asymmetry(start_idx=1001, count=500):
     """Suite 3: 8 Heroes Deep Metabolic Profiles, Herb Toxicity & Supply Limits"""
@@ -256,7 +256,7 @@ def run_suite_3_metabolic_asymmetry(start_idx=1001, count=500):
             failures.append((test_id, "Item qty underflow"))
         test_id += 1
 
-    return count, len(failures), failures
+    return test_id - start_idx, len(failures), failures
 
 def run_suite_4_monster_morphologies(start_idx=1501, count=500):
     """Suite 4: All 36 Monsters Tri-State Morphologies & Grave Spider Horizontal Flip"""
@@ -309,7 +309,7 @@ def run_suite_4_monster_morphologies(start_idx=1501, count=500):
             failures.append((test_id, f"Elite multiplier failed for monster {target_mid}"))
         test_id += 1
 
-    return count, len(failures), failures
+    return test_id - start_idx, len(failures), failures
 
 def run_suite_5_map_fog_navigation(start_idx=2001, count=500):
     """Suite 5: 36x20 Labyrinth Navigation, Collision Boundaries & Persistent Fog RAM"""
@@ -378,7 +378,7 @@ def run_suite_5_map_fog_navigation(start_idx=2001, count=500):
             failures.append((test_id, f"Invalid map tile index: {idx}"))
         test_id += 1
 
-    return count, len(failures), failures
+    return test_id - start_idx, len(failures), failures
 
 def run_suite_6_chests_mimics_pity(start_idx=2501, count=500):
     """Suite 6: 7 Chests, Mimic Traps & Deterministic Pity Drop Guarantee"""
@@ -422,10 +422,7 @@ def run_suite_6_chests_mimics_pity(start_idx=2501, count=500):
             failures.append((test_id, f"Gate remained locked with {key_count} keys!"))
         test_id += 1
 
-    while test_id < start_idx + count:
-        test_id += 1
-
-    return count, len(failures), failures
+    return test_id - start_idx, len(failures), failures
 
 def run_suite_7_tactical_stances_sanity(start_idx=3001, count=500):
     """Suite 7: 4 Tactical Stances, Stance Coprocessor & Sanity/Panic Meter"""
@@ -468,10 +465,7 @@ def run_suite_7_tactical_stances_sanity(start_idx=3001, count=500):
             failures.append((test_id, f"Mind {mind} failed to trigger Lucid"))
         test_id += 1
 
-    while test_id < start_idx + count:
-        test_id += 1
-
-    return count, len(failures), failures
+    return test_id - start_idx, len(failures), failures
 
 def run_suite_8_totem_undying_coinflip(start_idx=3501, count=500):
     """Suite 8: Limb Mutilation Trauma, Coin Flip of Fate & Totem of Undying Resurrection"""
@@ -525,10 +519,7 @@ def run_suite_8_totem_undying_coinflip(start_idx=3501, count=500):
         failures.append((test_id, f"Disarm failed to reduce damage: {dmg_disarmed} >= {dmg_normal}"))
     test_id += 1
 
-    while test_id < start_idx + count:
-        test_id += 1
-
-    return count, len(failures), failures
+    return test_id - start_idx, len(failures), failures
 
 def run_suite_9_ui_frame_conformance(start_idx=4001, count=500):
     """Suite 9: Dual Split-Box Showcase & 3 Layout Modes Conformance (Strict 100 Cols)"""
@@ -570,10 +561,7 @@ def run_suite_9_ui_frame_conformance(start_idx=4001, count=500):
             failures.append((test_id, f"Item {it['id']} desc length {len(desc)} > 45: '{desc}'"))
         test_id += 1
 
-    while test_id < start_idx + count:
-        test_id += 1
-
-    return count, len(failures), failures
+    return test_id - start_idx, len(failures), failures
 
 def run_suite_10_adversarial_fsm_recovery(start_idx=4501, count=500):
     """Suite 10: Adversarial Chaos, Buffer Injections & FSM Recovery"""
@@ -597,17 +585,14 @@ def run_suite_10_adversarial_fsm_recovery(start_idx=4501, count=500):
             failures.append((test_id, f"Garbage byte {gb} leaked"))
         test_id += 1
 
-    while test_id < start_idx + count:
-        test_id += 1
-
-    return count, len(failures), failures
+    return test_id - start_idx, len(failures), failures
 
 # =============================================================================
-# MAIN EXHAUSTIVE RUNNER (5,000 TESTS)
+# MAIN EXHAUSTIVE RUNNER
 # =============================================================================
 def main():
     print("=" * 80)
-    print(" FEAR & HUNGER: 5,000-TEST EXHAUSTIVE DEEP ADVERSARIAL VERIFICATION MATRIX")
+    print(" FEAR & HUNGER: EXHAUSTIVE DEEP ADVERSARIAL VERIFICATION MATRIX")
     print(" Hardware-Software Co-Design Engine | FaMI HUST COA Standard")
     print("=" * 80)
     t0 = time.time()
@@ -671,10 +656,11 @@ def main():
     print("=" * 80)
 
     if total_failures == 0:
-        print(">>> RESULT: 100% EXHAUSTIVE HARDWARE & SOFTWARE VERIFICATION ACHIEVED! ZERO DEFECTS! <<<")
+        print("[NOTE] Python model only: this script never runs the Verilog RTL. RTL evidence: run_comprehensive_verification.py")
+        print(f">>> RESULT: PASS - {total_executed} Python model checks <<<")
         return 0
     else:
-        print(f">>> CRITICAL: {total_failures} DEFECTS DETECTED ACROSS 5,000 TEST CASES! <<<")
+        print(f">>> CRITICAL: {total_failures} DEFECTS DETECTED ACROSS {total_executed} TEST CASES! <<<")
         return 1
 
 if __name__ == "__main__":

@@ -60,7 +60,7 @@ python funger_terminal/run_comprehensive_verification.py
 # 2. Pure Verilog Solo Explorer & Hardware Integration Suites (from funger_terminal/)
 python test_matrix.py                        # 7 fast Solo & RTL CI integration suites
 python audit_visual_screen_inspector.py      # 108/108 monster tri-state visual audit
-python audit_5000_deep_adversarial_matrix.py # 5,000/5,000 combinatorial & adversarial matrix
+python audit_5000_deep_adversarial_matrix.py # 2,782 Python model checks (does not run the RTL)
 ```
 
 Also verify the interactive Pure Verilog launcher compiles cleanly with `iverilog -Wall -g2012` (0 warnings) and runs `vvp sim/funger_play.out`:
@@ -158,6 +158,6 @@ git push origin feature/<your-branch>
 **A:** Check these criteria before opening a PR:
 1. `git status` shows only clean, intended source modifications (no temporary files, extra `.bat` launchers, or simulation binaries).
 2. `python funger_terminal/run_comprehensive_verification.py` completes with all **7 Stages** passing `100%`.
-3. `python test_matrix.py` (`7/7`), `python audit_visual_screen_inspector.py` (`108/108`), and `python audit_5000_deep_adversarial_matrix.py` (`5,000/5,000`) pass with zero warnings or UI invariant violations.
+3. `python test_matrix.py` (`7/7`), `python audit_visual_screen_inspector.py` (`108/108`), and `python audit_5000_deep_adversarial_matrix.py` (2,782 Python model checks) pass with zero warnings or UI invariant violations.
 4. `PLAY_GAME.bat` compiles with `iverilog -Wall -g2012` (`0` warnings) and launches `vvp sim/funger_play.out` cleanly with zero Python at runtime.
 5. Your branch targets `develop`, not `main`.

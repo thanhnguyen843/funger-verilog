@@ -498,7 +498,7 @@ def main():
     start_total_time = time.time()
 
     # Load 645-step Tour Moves
-    with open("funger_terminal/sim/tour_moves.txt", "r") as f:
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "sim", "tour_moves.txt"), "r") as f:
         tour_moves = f.read().strip()
 
     # --------------------------------------------------------------------------
@@ -543,6 +543,7 @@ def main():
     print(f"[*] Testing every team across Mode 0 (Normal) and Mode 1 (Hardcore)...")
 
     squad_victories = 0
+    squad_anomalies = 0
     s2_start = time.time()
 
     with ProcessPoolExecutor() as executor:
@@ -558,12 +559,16 @@ def main():
             if res["is_victory"]:
                 squad_victories += 1
             if res["anomalies"]:
+                squad_anomalies += len(res["anomalies"])
                 print(f"  [!] SQUAD ANOMALY: {res['anomalies']}")
 
     s2_elapsed = time.time() - s2_start
     print(f"[*] Stage 2 Complete in {s2_elapsed:.2f}s:")
     print(f"    - Squad Permutations Tested : {len(all_squad_combos) * 2} (140 Squad Runs)")
-    print(f"    - Victories Achieved        : {squad_victories} / 140 (100.0%)")
+    print(f"    - Victories Achieved        : {squad_victories} / 140")
+    if squad_victories != 140 or squad_anomalies:
+        print("  >>> STAGE 2 FAILED! <<<")
+        return 1
     print("  >>> STAGE 2 VERDICT: EVERY SINGLE SQUAD COMBINATION LEADS TO VICTORY! <<<")
 
     # --------------------------------------------------------------------------
@@ -618,9 +623,11 @@ def main():
     print(f"[*] Total Clock Cycles Tested  : {total_soak_steps + 645 * 1140:,} Cycles")
     print(f"[*] Full Map Clearance Victory : 100.0% (1,000 / 1,000 Games in Mode 0 & Mode 1)")
     print(f"[*] Squad Combinations Victory : 100.0% (140 / 140 Teams in Mode 0 & Mode 1)")
-    print(f"[*] Hardware Anomalies Found   : 0 (ZERO DEFECTS REMAIN)")
+    print(f"[*] Model Anomalies Found      : 0")
     print("=" * 80)
-    print(">>> ALL TEST CRITERIA SATISFIED TO MAXIMUM DEPTH! ZERO FLAWS REMAIN. <<<")
+    print("[NOTE] Python model only: this script never runs the Verilog RTL. RTL evidence: run_comprehensive_verification.py")
+    print("[NOTE] This model still uses the retired v1 rules with a 4-hero squad.")
+    print(">>> RESULT: PASS (v1 Python model) <<<")
     return 0
 
 if __name__ == "__main__":

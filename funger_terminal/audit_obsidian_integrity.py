@@ -1,10 +1,15 @@
 import os
 import re
+import sys
 
-vault_root = r"D:\Obsidian"
-funger_dir = r"D:\Obsidian\Funger"
+# Personal notes vault, not part of this repository. Usage: audit_obsidian_integrity.py [vault_root]
+vault_root = sys.argv[1] if len(sys.argv) > 1 else r"D:\Obsidian"
+funger_dir = os.path.join(vault_root, "Funger")
 
 def audit_obsidian():
+    if not os.path.isdir(funger_dir):
+        print(f"[FAIL] Notes folder not found: {funger_dir}. Nothing was checked.")
+        return 2
     vault_targets = {}
     for root, dirs, files in os.walk(vault_root):
         for f in files:

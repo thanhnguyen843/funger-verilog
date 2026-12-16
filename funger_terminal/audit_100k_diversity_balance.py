@@ -571,7 +571,7 @@ def run_100k_simulation(total_runs=100000):
     print("=" * 80)
     print(f"  Total Expeditions Simulated       : {total_runs:,}")
     print(f"  Total Elapsed Time                : {total_time:.2f} seconds ({total_runs/total_time:.0f} runs/sec)")
-    print(f"  Duplicate Monster Violations      : {duplicate_violations} (100% ZERO DUPLICATES!)")
+    print(f"  Duplicate Monster Violations      : {duplicate_violations}")
     print(f"  Total Dungeon Escapes (Victories) : {event_counts['escapes_achieved']:,} ({event_counts['escapes_achieved']/total_runs*100:.1f}%)")
     print(f"  Total Hero Deaths (Defeats)       : {event_counts['hero_deaths']:,} ({event_counts['hero_deaths']/total_runs*100:.1f}%)")
     print(f"  Total Chests Opened               : {total_chests_opened:,}")
@@ -613,4 +613,9 @@ if __name__ == "__main__":
             n = int(sys.argv[1])
         except ValueError:
             pass
-    run_100k_simulation(n)
+    result = run_100k_simulation(n)
+    print("[NOTE] Python model only: this script never runs the Verilog RTL. RTL evidence: run_comprehensive_verification.py")
+    if result["duplicate_violations"]:
+        print("[FAIL] Duplicate monster invariant violated.")
+        sys.exit(1)
+    print(">>> RESULT: PASS - no duplicate monster within a run <<<")

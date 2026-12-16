@@ -118,7 +118,6 @@ def run_100k_dual_mode_suite():
     
     overall_stats = {
         "total_runs": 0,
-        "crashes": 0,
         "duplicate_monster_violations": 0,
         "normal_runs": 0,
         "hardcore_runs": 0,
@@ -329,8 +328,7 @@ def run_100k_dual_mode_suite():
     print(f"    - Normal Mode (Fear & Hunger)  : {overall_stats['normal_runs']:,}")
     print(f"    - Hardcore (Terror & Starve)   : {overall_stats['hardcore_runs']:,}")
     print(f"  Total Execution Time             : {total_time:.2f} seconds ({overall_stats['total_runs']/total_time:.0f} runs/sec)")
-    print(f"  System Crashes / Exceptions      : {overall_stats['crashes']}")
-    print(f"  Duplicate Monster Violations     : {overall_stats['duplicate_monster_violations']} (100% INVARIANT ZERO DUPLICATES)")
+    print(f"  Duplicate Monster Violations     : {overall_stats['duplicate_monster_violations']}")
     print(f"  Total Monsters Fought            : {overall_stats['total_monsters_fought']:,}")
     print(f"  Total Chests Looted              : {overall_stats['total_chests_looted']:,}")
     print(f"  Total Mimic Ambushes             : {overall_stats['total_mimics_encountered']:,}")
@@ -339,14 +337,18 @@ def run_100k_dual_mode_suite():
     print(f"  Total Expeditions Escaped (Wins) : {overall_stats['victories']:,} ({overall_stats['victories']/overall_stats['total_runs']*100:.2f}%)")
     print(f"  Total Adventurer Defeats (Losses): {overall_stats['defeats']:,} ({overall_stats['defeats']/overall_stats['total_runs']*100:.2f}%)")
     print("=" * 80)
-    print(">>> 100% PRODUCTION VERIFICATION CONFIRMED: ZERO REGRESSION & ZERO ARITHMETIC CORRUPTION! <<<")
+    print("[NOTE] Python model only: this script never runs the Verilog RTL. RTL evidence: run_comprehensive_verification.py")
     return overall_stats
 
 if __name__ == "__main__":
     p1 = run_fuzzing_register_audit()
     p2 = run_reverse_engineering_oracle_audit()
     if p1 and p2:
-        run_100k_dual_mode_suite()
+        result = run_100k_dual_mode_suite()
+        if result["duplicate_monster_violations"]:
+            print("[FAIL] Duplicate monster invariant violated.")
+            sys.exit(1)
+        print(">>> RESULT: PASS - no duplicate monster within a run <<<")
     else:
         print("[!] Pre-audit failure. Aborting.")
         sys.exit(1)

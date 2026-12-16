@@ -180,6 +180,8 @@ def run_co_simulation():
     return mismatches == 0
 
 def main():
+    # Paths below are relative to the repository root.
+    os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     print("=" * 70)
     print(" [STAGE 2.1] CO-SIMULATION WITH PYTHON GOLDEN MODEL & ACCOUNTING")
     print("=" * 70)

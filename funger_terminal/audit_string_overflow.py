@@ -80,6 +80,8 @@ def audit_ansi_escape_integrity():
     return ansi_unclosed
 
 def main():
+    # Paths below are relative to the repository root.
+    os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     print("=" * 70)
     print(" [STAGE 2.4] STRING OVERFLOW GUARD & ANSI INTEGRITY AUDIT")
     print("=" * 70)

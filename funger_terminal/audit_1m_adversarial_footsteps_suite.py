@@ -60,7 +60,6 @@ def run_1m_adversarial_audit(total_runs=1000000):
         "totem_auto_revives": 0,
         "total_victories": 0,
         "total_defeats": 0,
-        "system_crashes": 0,
         "bit_corruption_leaks": 0
     }
 
@@ -305,22 +304,24 @@ def run_1m_adversarial_audit(total_runs=1000000):
     print(f"  Wall Collision Deflections           : {telemetry['wall_collision_deflections']:,}")
     print(f"  Starvation Attacks Neutralized       : {telemetry['starvation_resource_attacks_blocked']:,}")
     print(f"  Monsters Fought Across Expeditions   : {telemetry['total_monsters_fought']:,}")
-    print(f"  Duplicate Monster Invariant Fails    : {telemetry['zero_duplicate_violations']} (100% ZERO DUPLICATES)")
+    print(f"  Duplicate Monster Invariant Fails    : {telemetry['zero_duplicate_violations']}")
     print(f"  Chests Looted                        : {telemetry['total_chests_opened']:,}")
     print(f"  Mimic Ambushes Repelled              : {telemetry['total_mimics_ambushed']:,}")
     print(f"  Totem of Undying Fatal Revivals      : {telemetry['totem_auto_revives']:,}")
     print(f"  Total Adventurer Victories           : {telemetry['total_victories']:,} ({telemetry['total_victories']/telemetry['total_expeditions']*100:.2f}%)")
     print(f"  Total Adventurer Defeats             : {telemetry['total_defeats']:,} ({telemetry['total_defeats']/telemetry['total_expeditions']*100:.2f}%)")
-    print(f"  System Crashes / Uncaught Exceptions : {telemetry['system_crashes']}")
     print(f"  Bit Corruption / Truncation Leaks    : {telemetry['bit_corruption_leaks']}")
     print("=" * 80)
-    print(">>> 100% PRODUCTION INTEGRITY CONFIRMED: ZERO BIT LEAKS & ZERO CRASHES IN 1,000,000 RUNS! <<<")
+    print("[NOTE] Python model only: this script never runs the Verilog RTL. RTL evidence: run_comprehensive_verification.py")
+    violations = telemetry["zero_duplicate_violations"] + telemetry["bit_corruption_leaks"]
+    print(f"[FAIL] {violations} invariant violation(s)." if violations else ">>> RESULT: PASS - no duplicate monster, no unclamped value <<<")
 
     # Persist telemetry JSON
     out_json = os.path.join(os.path.dirname(__file__), "audit_1m_stats.json")
     with open(out_json, "w", encoding="utf-8") as f:
         json.dump(telemetry, f, indent=2)
     print(f"[+] Full telemetry successfully persisted to: {out_json}")
+    return violations
 
 if __name__ == "__main__":
-    run_1m_adversarial_audit(1000000)
+    sys.exit(1 if run_1m_adversarial_audit(1000000) else 0)

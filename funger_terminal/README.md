@@ -148,5 +148,5 @@ python3 funger_terminal/audit_rng_pity.py                  # 100,000-roll 32-ste
 # From funger_terminal/
 python3 test_matrix.py                                     # 7 Solo & RTL CI integration suites (incl. Member 4 unit TBs)
 python3 audit_visual_screen_inspector.py                   # 108/108 visual checks (36 monsters x 3 states)
-python3 audit_5000_deep_adversarial_matrix.py              # 5,000/5,000 combinatorial & adversarial matrix
+python3 audit_5000_deep_adversarial_matrix.py              # 2,782 Python model checks (does not run the RTL)
 ```

@@ -280,7 +280,8 @@ def run_100k_adversarial_audit(total_iterations=100000):
     print("=" * 80)
 
     if stats["crashes"] == 0 and stats["bad_width_frames"] == 0 and stats["bad_height_frames"] == 0 and stats["corrupted_ansi_frames"] == 0:
-        print(">>> RESULT: 100% INDUSTRIAL ADVERSARIAL STRESS TEST PASSED! ZERO CRASHES & ZERO ANSI CORRUPTION! <<<")
+        print("[NOTE] Python model only: this script never runs the Verilog RTL. RTL evidence: run_comprehensive_verification.py")
+        print(">>> RESULT: PASS - Python UI prototype: zero crashes, zero ANSI corruption <<<")
         return 0
     else:
         print(f"[FAIL] Found {stats['crashes']} crashes, {stats['bad_width_frames']} bad width frames, {stats['bad_height_frames']} bad height frames, {stats['corrupted_ansi_frames']} corrupted ANSI frames!")
