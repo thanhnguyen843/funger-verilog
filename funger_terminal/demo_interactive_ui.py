@@ -859,13 +859,14 @@ def render_screen():
     else:
         m_status = "\033[90m  ANATOMY: All Limbs Functional & Intact\033[0m"
 
+    m_posture = m_model_sub if m_model_sub else "\033[1;32m[NORMAL COMBAT POSTURE]\033[0m"
     m_card_rows = [
         m_border,
         make_card_row(f"\033[1;31m  FOE   : #{monster['id']:02d} {monster['name']:<17} \033[1;33m[{arch}]\033[0m", c_mcard),
         make_card_row(f"  HP    : {m_hp_bar} \033[1;31m{monster['hp']:3d}/{monster['max_hp']:3d} ({m_pct:3d}%)\033[0m", c_mcard),
         make_card_row(trait_desc, c_mcard),
         make_card_row(m_status, c_mcard),
-        make_card_row(f"  POSTUR: {m_model_sub if m_model_sub else '\033[1;32m[NORMAL COMBAT POSTURE]\033[0m'}", c_mcard),
+        make_card_row(f"  POSTUR: {m_posture}", c_mcard),
         make_card_row(f"  COMBAT: \033[1;31mATK: {monster.get('atk', 20):2d} DMG\033[0m | \033[1;36mDEF: {monster.get('def', 10):2d}\033[0m", c_mcard),
     ]
     if current_menu not in ("POUCH", "TARGET_LIMB"):
