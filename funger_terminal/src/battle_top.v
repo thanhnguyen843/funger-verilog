@@ -1543,7 +1543,9 @@ module battle_top (
                     if (fsm_loot_apply_en) begin
                         kills                      <= kills_after_win;
                         cleared_mask[cur_tile_idx] <= 1'b1;
-                        loot_flags                 <= fsm_loot_flags;
+                        // Capture combinational loot_unit_flags on the B_LOOT_ROLL edge;
+                        // fsm_loot_flags is registered in battle_fsm and still 0 on this cycle.
+                        loot_flags                 <= loot_unit_flags;
                         lc_meat                    <= loot_meat_gain;
                         lc_vial                    <= loot_vial_gain;
                         lc_bread                   <= loot_bread_gain;

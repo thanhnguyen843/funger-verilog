@@ -1,5 +1,5 @@
 // ============================================================================
-// Pokemon Lite: Terror & Starvation - Terminal UI (terminal_ui.v)
+// Fear & Hunger: Terminal Labyrinth - Solo Explorer Terminal UI Tasks (sim/terminal_ui_tasks.vh)
 // 100% ENGLISH HIGH-CONTRAST RETRO ANSI GRAPHICS:
 //   1. Redesigned Map:
 //      - Walls: Green colored blocks with no text (\033[42m  \033[0m)
@@ -21,10 +21,12 @@
     reg  [5:0]        ui_map_x;
     reg  [4:0]        ui_map_y;
     wire [2:0]        ui_map_tile;
+    wire [2:0]        ui_map_obs;
     map_rom u_ui_map (
-        .in_x    (ui_map_x),
-        .in_y    (ui_map_y),
-        .out_tile(ui_map_tile)
+        .in_x        (ui_map_x),
+        .in_y        (ui_map_y),
+        .out_tile    (ui_map_tile),
+        .out_obstacle(ui_map_obs)
     );
 
     reg  [3:0]   ui_char_id;
@@ -535,7 +537,6 @@
             $fflush();
         end
     endtask
-
     // ------------------------------------------------------------------------
     // 1.5 Difficulty Select Screen (Fear & Hunger vs Terror & Starvation)
     // ------------------------------------------------------------------------
@@ -574,7 +575,6 @@
             $fflush();
         end
     endtask
-
     // ------------------------------------------------------------------------
     // 2. Legacy Character Select Screen (Retained for tb_game_check/showcase)
     // ------------------------------------------------------------------------
@@ -1295,7 +1295,6 @@
             $fflush();
         end
     endtask
-
     // ------------------------------------------------------------------------
     // 6. Boxed Notifications with High-Contrast Backgrounds
     // ------------------------------------------------------------------------
@@ -1732,7 +1731,6 @@
             $fflush();
         end
     endtask
-
     // Task to render Coin Animation
     task render_coin_animation;
         input user_choice;
@@ -2254,23 +2252,6 @@
     //     Replicates Python Solo Explorer UX with Zero Yellow Glare & Zero Scroll
     // ========================================================================
 
-    // Solo Obstacle Coordinates Overlay (preserves map_rom.v & battle_top.v 525 tiles)
-    task solo_tile_obstacle;
-        input integer x;
-        input integer y;
-        output [2:0] obs_type;
-        begin
-            if ((x == 6 && y == 7) || (x == 20 && y == 11))
-                obs_type = `OBSTACLE_BARRICADE;
-            else if ((x == 16 && y == 3) || (x == 24 && y == 15))
-                obs_type = `OBSTACLE_SEAL;
-            else if ((x == 10 && y == 2) || (x == 28 && y == 16))
-                obs_type = `OBSTACLE_CRAWLSPACE;
-            else
-                obs_type = `OBSTACLE_NONE;
-        end
-    endtask
-
     // Complete Solo Hero Dossier Profile (8 Heroes, Hardware Shift Scaling)
     task get_solo_hero_dossier;
         input  [3:0]   cid;
@@ -2614,7 +2595,6 @@
             $fflush();
         end
     endtask
-
     // ------------------------------------------------------------------------
     // S2. Solo Labyrinth Map Screen (29 Rows x 100 Cols, 2-Tier Torchlight)
     // ------------------------------------------------------------------------
@@ -2676,7 +2656,7 @@
                         $write("  ");
                     end else begin
                         ui_lookup_tile(x, y, raw_t);
-                        solo_tile_obstacle(x, y, obs_t);
+                        obs_t = ui_map_obs;
                         if (cleared_mask[cell_idx] && (raw_t == `TILE_MONSTER || raw_t == `TILE_CHEST || obs_t == `OBSTACLE_BARRICADE || obs_t == `OBSTACLE_SEAL)) begin
                             raw_t = `TILE_PATH;
                             obs_t = `OBSTACLE_NONE;
@@ -2720,7 +2700,6 @@
             $fflush();
         end
     endtask
-
     // ------------------------------------------------------------------------
     // S3. On-Demand Expedition Survivor Guide Book [G] (26 Rows x 100 Cols)
     // ------------------------------------------------------------------------
@@ -2759,7 +2738,6 @@
             $fflush();
         end
     endtask
-
     // ------------------------------------------------------------------------
     // S4. Solo Survival Pouch Dual Split-Box (28 Rows x 100 Cols, 8 Items)
     // ------------------------------------------------------------------------
@@ -2902,7 +2880,6 @@
             $fflush();
         end
     endtask
-
     // ------------------------------------------------------------------------
     // S5. Pokémon-Style Solo Combat Arena (29 Rows x 100 Cols, Hierarchical Menu)
     //     cmenu_mode: 0 = MAIN (5 options), 1 = TARGET_LIMB (6 options), 2 = SKILL (5 options)
@@ -3151,7 +3128,6 @@
             $fflush();
         end
     endtask
-
     // ------------------------------------------------------------------------
     // S6. Solo Victory Screen (24 Rows x 100 Cols, Performance Log)
     // ------------------------------------------------------------------------
@@ -3199,7 +3175,6 @@
             $fflush();
         end
     endtask
-
     // ------------------------------------------------------------------------
     // S7. Solo Game Over Screen (17 Rows x 100 Cols)
     // ------------------------------------------------------------------------
@@ -3236,4 +3211,3 @@
             $fflush();
         end
     endtask
-

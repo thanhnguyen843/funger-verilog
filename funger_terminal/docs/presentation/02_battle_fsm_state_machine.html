@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>battle_fsm.v — Finite State Machine</title>
+<title>battle_top.v &amp; battle_fsm.v — Solo-RTL State Machines</title>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -17,7 +17,7 @@
   }
   .frame {
     width: 100%;
-    max-width: 980px;
+    max-width: 1040px;
     background: #393e53;
     border: 1px solid rgba(245,245,245,0.12);
     border-radius: 8px;
@@ -42,6 +42,18 @@
   h1 { font-family: 'Instrument Serif', serif; font-size: 28px; font-weight: 400; }
   .meta { font-family: 'Geist Mono', monospace; font-size: 10px; color: #bfc0c0; }
   svg { width: 100%; height: auto; display: block; }
+  .codes {
+    margin-top: 16px;
+    padding: 12px 14px;
+    background: #2d3142;
+    border: 1px solid rgba(245,245,245,0.12);
+    border-radius: 6px;
+    font-family: 'Geist Mono', monospace;
+    font-size: 10.5px;
+    line-height: 1.65;
+    color: #bfc0c0;
+  }
+  .codes b { color: #f08a59; }
   .footer {
     margin-top: 14px;
     display: flex;
@@ -56,13 +68,13 @@
 <div class="frame">
   <div class="header">
     <div>
-      <div class="eyebrow">STATE MACHINE // MODULE 1</div>
-      <h1>battle_fsm.v — Turn-Based Combat Controller</h1>
+      <div class="eyebrow">STATE MACHINES // SOLO-RTL (FIX_PLAN §4.0.1)</div>
+      <h1>battle_top.v (11 GS_*) &amp; battle_fsm.v (21-State Combat Sequencer)</h1>
     </div>
-    <div class="meta">k-Induction Proof: PASS (0 Deadlocks, 0 Illegal States)</div>
+    <div class="meta">tb_fsm_fuzzer: 272,514 Checks PASS · 0 Deadlocks · 0 Illegal States</div>
   </div>
 
-  <svg viewBox="0 0 920 340" xmlns="http://www.w3.org/2000/svg">
+  <svg viewBox="0 0 980 390" xmlns="http://www.w3.org/2000/svg">
     <defs>
       <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
         <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#bfc0c0"/>
@@ -70,91 +82,93 @@
       <marker id="arrow-accent" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
         <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#f08a59"/>
       </marker>
+      <marker id="arrow-link" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#739fdf"/>
+      </marker>
     </defs>
 
-    <!-- Start Dot -->
-    <circle cx="34" cy="140" r="6" fill="#f5f5f5"/>
-    <path d="M 40,140 H 78" fill="none" stroke="#bfc0c0" stroke-width="1.3" marker-end="url(#arrow)"/>
-    <rect x="42" y="122" width="32" height="12" rx="2" fill="#393e53"/>
-    <text x="58" y="131" fill="#949eb2" font-size="8" font-family="Geist Mono, monospace" text-anchor="middle">!rst_n</text>
+    <!-- Band 1: Top-Level Game FSM (game_state[3:0]) -->
+    <rect x="14" y="12" width="952" height="145" rx="8" fill="rgba(245,245,245,0.02)" stroke="rgba(245,245,245,0.12)"/>
+    <text x="28" y="30" fill="#949eb2" font-size="9" font-family="Geist Mono, monospace" letter-spacing="0.14em">TOP-LEVEL GAME FSM (battle_top.v · game_state[3:0] = 0..10)</text>
 
-    <!-- Transitions (behind state boxes) -->
-    <!-- INIT -> RENDER [!init_rendered] -->
-    <path d="M 140,110 V 58 Q 140,50 148,50 H 432 Q 440,50 440,58 V 104" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
-    <rect x="234" y="42" width="112" height="14" rx="2" fill="#393e53"/>
-    <text x="290" y="52" fill="#bfc0c0" font-size="8" font-family="Geist Mono, monospace" text-anchor="middle">step_en [!init_rendered]</text>
+    <path d="M 142,84 H 170" stroke="#bfc0c0" stroke-width="1.3" marker-end="url(#arrow)"/>
+    <path d="M 284,84 H 312" stroke="#bfc0c0" stroke-width="1.3" marker-end="url(#arrow)"/>
+    <path d="M 432,84 H 460" stroke="#f08a59" stroke-width="1.5" marker-end="url(#arrow-accent)"/>
+    <path d="M 596,84 H 632" stroke="#f08a59" stroke-width="1.5" marker-end="url(#arrow-accent)"/>
+    <path d="M 760,84 H 796" stroke="#739fdf" stroke-width="1.4" marker-end="url(#arrow-link)"/>
+    <path d="M 528,112 V 140 H 696 V 116" fill="none" stroke="#739fdf" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#arrow-link)"/>
 
-    <!-- INIT -> INPUT [init_rendered] -->
-    <path d="M 200,140 H 256" fill="none" stroke="#bfc0c0" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
-    <rect x="205" y="124" width="46" height="12" rx="2" fill="#393e53"/>
-    <text x="228" y="133" fill="#949eb2" font-size="7.5" font-family="Geist Mono, monospace" text-anchor="middle">[init_done]</text>
+    <rect x="30" y="54" width="112" height="58" rx="6" fill="#2d3142" stroke="#f5f5f5"/>
+    <text x="86" y="79" fill="#f5f5f5" font-size="11" font-weight="600" text-anchor="middle">GS_TITLE (0)</text>
+    <text x="86" y="96" fill="#949eb2" font-size="8.5" font-family="Geist Mono, monospace" text-anchor="middle">!rst_n reset</text>
 
-    <!-- RENDER -> INPUT [!init_rendered] (initial render done) -->
-    <path d="M 410,170 V 210 Q 410,218 402,218 H 328 Q 320,218 320,210 V 176" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
-    <rect x="318" y="210" width="94" height="14" rx="2" fill="#393e53"/>
-    <text x="365" y="220" fill="#bfc0c0" font-size="8" font-family="Geist Mono, monospace" text-anchor="middle">[!init_rendered] / done=1</text>
+    <rect x="174" y="54" width="110" height="58" rx="6" fill="#2d3142" stroke="#f5f5f5"/>
+    <text x="229" y="79" fill="#f5f5f5" font-size="11" font-weight="600" text-anchor="middle">GS_DIFF (1)</text>
+    <text x="229" y="96" fill="#949eb2" font-size="8.5" font-family="Geist Mono, monospace" text-anchor="middle">Normal / Hard</text>
 
-    <!-- INPUT -> CALC -->
-    <path d="M 320,110 V 88 Q 320,80 328,80 H 552 Q 560,80 560,88 V 104" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
-    <rect x="408" y="72" width="64" height="14" rx="2" fill="#393e53"/>
-    <text x="440" y="82" fill="#bfc0c0" font-size="8" font-family="Geist Mono, monospace" text-anchor="middle">step_en</text>
+    <rect x="316" y="54" width="116" height="58" rx="6" fill="#2d3142" stroke="#f5f5f5"/>
+    <text x="374" y="79" fill="#f5f5f5" font-size="11" font-weight="600" text-anchor="middle">GS_HERO (2)</text>
+    <text x="374" y="96" fill="#949eb2" font-size="8.5" font-family="Geist Mono, monospace" text-anchor="middle">1 of 8 Heroes</text>
 
-    <!-- CALC -> RENDER -->
-    <path d="M 520,140 H 496" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+    <rect x="464" y="54" width="132" height="58" rx="6" fill="rgba(240,138,89,0.10)" stroke="#f08a59" stroke-width="1.5"/>
+    <text x="530" y="77" fill="#f5f5f5" font-size="11" font-weight="600" text-anchor="middle">GS_MAP (3)</text>
+    <text x="530" y="95" fill="#f08a59" font-size="8" font-family="Geist Mono, monospace" text-anchor="middle">+ POUCH(4) GUIDE(5) CHEST(6)</text>
 
-    <!-- RENDER -> CHECK [init_rendered] -->
-    <path d="M 455,170 V 252 Q 455,260 463,260 H 632 Q 640,260 640,252 V 176" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
-    <rect x="498" y="252" width="96" height="14" rx="2" fill="#393e53"/>
-    <text x="546" y="262" fill="#bfc0c0" font-size="8" font-family="Geist Mono, monospace" text-anchor="middle">[init_rendered]</text>
+    <rect x="636" y="54" width="124" height="58" rx="6" fill="rgba(240,138,89,0.14)" stroke="#f08a59" stroke-width="1.7"/>
+    <text x="698" y="79" fill="#f5f5f5" font-size="11" font-weight="600" text-anchor="middle">GS_BATTLE (7)</text>
+    <text x="698" y="96" fill="#f08a59" font-size="8.5" font-family="Geist Mono, monospace" text-anchor="middle">21-state b_state</text>
 
-    <!-- CHECK -> INPUT [!battle_finished] -->
-    <path d="M 660,170 V 292 Q 660,300 652,300 H 298 Q 290,300 290,292 V 176" fill="none" stroke="#739fdf" stroke-width="1.3" marker-end="url(#arrow)"/>
-    <rect x="424" y="292" width="110" height="14" rx="2" fill="#393e53"/>
-    <text x="479" y="302" fill="#739fdf" font-size="8" font-family="Geist Mono, monospace" text-anchor="middle">[!battle_finished] (Next Turn)</text>
+    <rect x="800" y="44" width="150" height="78" rx="6" fill="#2d3142" stroke="#739fdf" stroke-width="1.4"/>
+    <text x="875" y="68" fill="#4ade80" font-size="10.5" font-weight="600" text-anchor="middle">GS_VICTORY (8)</text>
+    <text x="875" y="86" fill="#f87171" font-size="10.5" font-weight="600" text-anchor="middle">GS_GAME_OVER (9)</text>
+    <text x="875" y="104" fill="#949eb2" font-size="9.5" font-family="Geist Mono, monospace" text-anchor="middle">→ GS_QUIT (10)</text>
 
-    <!-- CHECK -> END [battle_finished] -->
-    <path d="M 700,140 H 746" fill="none" stroke="#f08a59" stroke-width="1.6" marker-end="url(#arrow-accent)"/>
-    <rect x="702" y="122" width="42" height="12" rx="2" fill="#393e53"/>
-    <text x="723" y="131" fill="#f08a59" font-size="7.5" font-family="Geist Mono, monospace" text-anchor="middle">[finished]</text>
+    <!-- Band 2: 21-State Combat Sequencer (battle_fsm.v) -->
+    <rect x="14" y="176" width="952" height="200" rx="8" fill="rgba(245,245,245,0.02)" stroke="rgba(245,245,245,0.12)"/>
+    <text x="28" y="195" fill="#f08a59" font-size="9" font-family="Geist Mono, monospace" letter-spacing="0.14em">COMBAT SEQUENCER (battle_fsm.v · b_state[4:0] = 0..20 · 32-CLOCK RNG BURST HANDSHAKE)</text>
 
-    <!-- END self-loop -->
-    <path d="M 790,110 C 790,78 830,78 830,104" fill="none" stroke="#f08a59" stroke-width="1.2" marker-end="url(#arrow-accent)"/>
-    <rect x="774" y="68" width="72" height="14" rx="2" fill="#393e53"/>
-    <text x="810" y="78" fill="#f08a59" font-size="8" font-family="Geist Mono, monospace" text-anchor="middle">Absorbing Halt</text>
+    <path d="M 164,250 H 196" stroke="#bfc0c0" stroke-width="1.3" marker-end="url(#arrow)"/>
+    <path d="M 358,250 H 390" stroke="#f08a59" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+    <path d="M 550,250 H 582" stroke="#f08a59" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+    <path d="M 754,250 H 786" stroke="#739fdf" stroke-width="1.4" marker-end="url(#arrow-link)"/>
+    <path d="M 868,286 V 346 H 96 V 288" fill="none" stroke="#739fdf" stroke-width="1.3" marker-end="url(#arrow-link)"/>
+    <rect x="396" y="336" width="188" height="16" rx="2" fill="#393e53"/>
+    <text x="490" y="348" fill="#739fdf" font-size="8.5" font-family="Geist Mono, monospace" text-anchor="middle">Next Turn (both alive) → B_MENU</text>
 
-    <!-- END -> Ringed End Dot -->
-    <path d="M 868,140 H 888" fill="none" stroke="#f08a59" stroke-width="1.2"/>
-    <circle cx="898" cy="140" r="8" fill="none" stroke="#f08a59" stroke-width="1.5"/>
-    <circle cx="898" cy="140" r="4.5" fill="#f08a59"/>
+    <rect x="30" y="214" width="134" height="72" rx="6" fill="#2d3142" stroke="#f5f5f5"/>
+    <text x="97" y="242" fill="#f5f5f5" font-size="11" font-weight="600" text-anchor="middle">B_MENU (0)</text>
+    <text x="97" y="260" fill="#949eb2" font-size="8.5" font-family="Geist Mono, monospace" text-anchor="middle">ready=1 · 5 options</text>
+    <text x="97" y="274" fill="#949eb2" font-size="8" font-family="Geist Mono, monospace" text-anchor="middle">B_POUCH (5) zero-turn</text>
 
-    <!-- STATE BOXES (6 states: INIT, INPUT, RENDER, CALC, CHECK, END) -->
-    <rect x="82" y="110" width="118" height="60" rx="8" fill="#2d3142" stroke="#f5f5f5" stroke-width="1.2"/>
-    <text x="141" y="136" fill="#f5f5f5" font-size="11" font-weight="600" text-anchor="middle">STATE_INIT</text>
-    <text x="141" y="152" fill="#949eb2" font-size="9" font-family="Geist Mono, monospace" text-anchor="middle">3'b000</text>
+    <rect x="200" y="214" width="158" height="72" rx="6" fill="#2d3142" stroke="#f08a59"/>
+    <text x="279" y="238" fill="#f5f5f5" font-size="10.5" font-weight="600" text-anchor="middle">PLAYER ACTION (1..7)</text>
+    <text x="279" y="256" fill="#f08a59" font-size="8" font-family="Geist Mono, monospace" text-anchor="middle">HIT/SKILL/FLEE_ROLL</text>
+    <text x="279" y="272" fill="#949eb2" font-size="8" font-family="Geist Mono, monospace" text-anchor="middle">APPLY → POST_ACTION</text>
 
-    <rect x="260" y="110" width="118" height="60" rx="8" fill="#2d3142" stroke="#f5f5f5" stroke-width="1.2"/>
-    <text x="319" y="136" fill="#f5f5f5" font-size="11" font-weight="600" text-anchor="middle">STATE_INPUT</text>
-    <text x="319" y="152" fill="#949eb2" font-size="9" font-family="Geist Mono, monospace" text-anchor="middle">3'b001</text>
+    <rect x="394" y="214" width="156" height="72" rx="6" fill="#2d3142" stroke="#f08a59"/>
+    <text x="472" y="238" fill="#f5f5f5" font-size="10.5" font-weight="600" text-anchor="middle">UPKEEP &amp; COIN (8..13)</text>
+    <text x="472" y="256" fill="#f08a59" font-size="8" font-family="Geist Mono, monospace" text-anchor="middle">DODGE · COIN_PROMPT</text>
+    <text x="472" y="272" fill="#949eb2" font-size="8" font-family="Geist Mono, monospace" text-anchor="middle">COIN_FLIP → COIN_SHOW</text>
 
-    <rect x="395" y="110" width="102" height="60" rx="8" fill="#2d3142" stroke="#f5f5f5" stroke-width="1.2"/>
-    <text x="446" y="136" fill="#f5f5f5" font-size="11" font-weight="600" text-anchor="middle">STATE_RENDER</text>
-    <text x="446" y="152" fill="#949eb2" font-size="9" font-family="Geist Mono, monospace" text-anchor="middle">3'b011</text>
+    <rect x="586" y="214" width="168" height="72" rx="6" fill="#2d3142" stroke="#f5f5f5"/>
+    <text x="670" y="238" fill="#f5f5f5" font-size="10.5" font-weight="600" text-anchor="middle">ENEMY &amp; CHECK (14..17)</text>
+    <text x="670" y="256" fill="#949eb2" font-size="8" font-family="Geist Mono, monospace" text-anchor="middle">STRIKE · BLEED_ROLL</text>
+    <text x="670" y="272" fill="#949eb2" font-size="8" font-family="Geist Mono, monospace" text-anchor="middle">TURN_END → DEATH_CHECK</text>
 
-    <rect x="518" y="110" width="90" height="60" rx="8" fill="#2d3142" stroke="#f5f5f5" stroke-width="1.2"/>
-    <text x="563" y="136" fill="#f5f5f5" font-size="11" font-weight="600" text-anchor="middle">STATE_CALC</text>
-    <text x="563" y="152" fill="#949eb2" font-size="9" font-family="Geist Mono, monospace" text-anchor="middle">3'b010</text>
-
-    <rect x="624" y="110" width="84" height="60" rx="8" fill="#2d3142" stroke="#739fdf" stroke-width="1.3"/>
-    <text x="666" y="136" fill="#f5f5f5" font-size="10.5" font-weight="600" text-anchor="middle">STATE_CHECK</text>
-    <text x="666" y="152" fill="#739fdf" font-size="9" font-family="Geist Mono, monospace" text-anchor="middle">3'b100</text>
-
-    <rect x="750" y="110" width="118" height="60" rx="8" fill="rgba(240,138,89,0.10)" stroke="#f08a59" stroke-width="1.6"/>
-    <text x="809" y="136" fill="#f5f5f5" font-size="11" font-weight="600" text-anchor="middle">STATE_END</text>
-    <text x="809" y="152" fill="#f08a59" font-size="9" font-family="Geist Mono, monospace" text-anchor="middle">3'b101 (Halt)</text>
+    <rect x="790" y="214" width="160" height="72" rx="6" fill="rgba(240,138,89,0.12)" stroke="#f08a59" stroke-width="1.5"/>
+    <text x="870" y="238" fill="#f5f5f5" font-size="10.5" font-weight="600" text-anchor="middle">EXIT / SPOILS (18..20)</text>
+    <text x="870" y="256" fill="#4ade80" font-size="8" font-family="Geist Mono, monospace" text-anchor="middle">LOOT_ROLL → SPOILS (19)</text>
+    <text x="870" y="272" fill="#739fdf" font-size="8" font-family="Geist Mono, monospace" text-anchor="middle">or B_END_FLED (20)</text>
   </svg>
+
+  <div class="codes">
+    <b>GS_* (4-bit):</b> 0=TITLE, 1=DIFFICULTY, 2=HERO_SELECT, 3=MAP, 4=POUCH, 5=GUIDE, 6=CHEST_SCREEN, 7=BATTLE, 8=VICTORY, 9=GAME_OVER, 10=QUIT<br>
+    <b>B_* (5-bit):</b> 0=MENU, 1=HIT_ROLL, 2=HIT_APPLY, 3=SKILL_ROLL, 4=SKILL_APPLY, 5=POUCH, 6=FLEE_ROLL, 7=POST_ACTION, 8=UPKEEP, 9=DODGE_ROLL, 10=COIN_ROLL, 11=COIN_PROMPT, 12=COIN_FLIP, 13=COIN_SHOW, 14=STRIKE, 15=BLEED_ROLL, 16=TURN_END, 17=DEATH_CHECK, 18=LOOT_ROLL, 19=SPOILS, 20=END_FLED
+  </div>
+
   <div class="footer">
-    <span>Invariant: state &isin; {0..5} at all cycles · STATE_END is absorbing until !rst_n</span>
-    <span>Formal Witness: Reaches STATE_END in 8 steps</span>
+    <span>Invariant: ready = !rng_busy &amp;&amp; !top_rng_req &amp;&amp; !rng_valid &amp;&amp; (m_state==IDLE) &amp;&amp; !write_pending</span>
+    <span>Waveform VCD: sim/funger_architecture.vcd → docs/presentation/gtkwave_solo_rtl.svg</span>
   </div>
 </div>
 </body>

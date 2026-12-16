@@ -131,6 +131,11 @@ module tb_golden_replay;
     reg [1023:0] in_path, out_path;
     reg [127:0]  str_input;
     reg [3:0]    key_cmd_n, key_num_n;
+    reg          ever_victory   = 1'b0;
+    reg          ever_game_over = 1'b0;
+    reg          ever_pity_key  = 1'b0;
+    reg [3:0]    max_kills      = 4'd0;
+    reg [1:0]    max_keys       = 2'd0;
 
     task send_key;
         input [3:0] c;
@@ -180,6 +185,12 @@ module tb_golden_replay;
 
     task dump_row;
         begin
+            if (is_victory)   ever_victory   = 1'b1;
+            if (is_game_over) ever_game_over = 1'b1;
+            if (event_code == `EV_VICTORY_SPOILS && loot_flags[`LOOT_BIT_PITY_KEY])
+                ever_pity_key = 1'b1;
+            if (kills > max_kills) max_kills = kills;
+            if (keys  > max_keys)  max_keys  = keys;
             if (game_state >= `GS_MAP && game_state <= `GS_GAME_OVER) begin
                 $fdisplay(out_fd, "%0d,%0d,%0d,%0d,%0d,%0d,%0d,%0d,%0d,%0d,%0d,%0d,%0d,%0d,%0d,%0d,%0d,%0d,%0d,%0d,%0d,%0d,%0d,%0d",
                     step_count, game_state, pos_x, pos_y, hero_hp, hero_mind, hero_hunger, hero_tox,
@@ -192,6 +203,7 @@ module tb_golden_replay;
                     (game_state == `GS_BATTLE) ? limb_arm_l : 8'd0,
                     (game_state == `GS_BATTLE) ? limb_legs  : 8'd0,
                     cnt_totem, cnt_poppy, cnt_herb, cnt_bread, cnt_meat, cnt_vial);
+                $fflush(out_fd);
             end
         end
     endtask
@@ -216,9 +228,11 @@ module tb_golden_replay;
 
         #20 rst_n = 1'b1;
         while (game_state != `GS_QUIT) begin
+            // Sample on falling edge to match tb_play.v (avoid posedge active/NBA race)
             watch_cnt = 0;
+            @(negedge clk);
             while (ready !== 1'b1 && watch_cnt < 5000) begin
-                @(posedge clk);
+                @(negedge clk);
                 watch_cnt = watch_cnt + 1;
             end
             if (ready !== 1'b1) begin
@@ -237,7 +251,20 @@ module tb_golden_replay;
 
         if (in_fd != 32'h80000000)  $fclose(in_fd);
         if (out_fd != 32'h80000001) $fclose(out_fd);
-        $display("[PASS] tb_golden_replay completed cleanly (victory=%0d, game_over=%0d).", is_victory, is_game_over);
+        if ($test$plusargs("EXPECT_VICTORY") && !ever_victory) begin
+            $display("[FAIL] tb_golden_replay: expected GS_VICTORY but victory=0.");
+            $fatal(1);
+        end
+        if ($test$plusargs("EXPECT_GAME_OVER") && !ever_game_over) begin
+            $display("[FAIL] tb_golden_replay: expected GS_GAME_OVER but game_over=0.");
+            $fatal(1);
+        end
+        if ($test$plusargs("EXPECT_PITY_KEY") && !ever_pity_key) begin
+            $display("[FAIL] tb_golden_replay: expected Pity Safety Net Key but pity_key=0.");
+            $fatal(1);
+        end
+        $display("[PASS] tb_golden_replay completed cleanly (victory=%0d, game_over=%0d, pity_key=%0d, max_kills=%0d, max_keys=%0d).",
+                 ever_victory, ever_game_over, ever_pity_key, max_kills, max_keys);
         $finish;
     end
 

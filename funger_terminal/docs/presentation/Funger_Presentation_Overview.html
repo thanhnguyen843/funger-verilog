@@ -128,8 +128,8 @@
 
   <div class="hud-top">
     <div class="hud-pill">
-      <span style="font-weight:700;">FUNGER RTL · OOP MODULE DIAGRAM</span>
-      <span id="hud-loc" style="font-family:'Geist Mono',monospace; font-size:11px; color:var(--muted);">L0 Tổng Quan (4 Packages · 8 Verified Modules)</span>
+      <span style="font-weight:700;">FUNGER SOLO-RTL · MODULE ARCHITECTURE DIAGRAM</span>
+      <span id="hud-loc" style="font-family:'Geist Mono',monospace; font-size:11px; color:var(--muted);">L0 Tổng Quan (4 Packages · 34 Synthesizable RTL Modules)</span>
     </div>
     <div style="display:flex; gap:8px;">
       <button class="btn" onclick="goGrid()">⊞ Out ra Tổng Quan (G)</button>
@@ -183,107 +183,107 @@
 const PACKAGES = [
   {
     id: "pkg1", x: 60, y: 70, w: 900, h: 780,
-    tag: "PACKAGE 01 // CONTROL & ENTROPY",
-    title: "01. Control, PRNG & Navigation",
+    tag: "PACKAGE 01 // CONTROL, ENTROPY & LABYRINTH (M1 + M4)",
+    title: "01. Control, 32-clk PRNG & Navigation",
     modules: [
       {
-        name: "battle_fsm", status: "k-Ind PASS",
+        name: "battle_fsm", status: "21-STATE PASS",
         x: 35, y: 95, w: 380, h: 245,
-        ports: "+ in: clk, rst_n, step_en, battle_finished\n+ out: state[2:0], next_state[2:0], init_done",
-        methods: "next_state_comb() : STATE_INIT..END\nseq_transition()  : absorbing STATE_END"
+        ports: "+ in: clk, rst_n, key_valid, key_cmd[3:0], rng_valid\n+ out: b_state[4:0] (B_MENU..B_END_FLED), loot_apply",
+        methods: "combat_sequencer() : 21 states, 272,514 fuzz checks\ncoin_flip_parry()  : interactive Heads/Tails + Spoils"
       },
       {
-        name: "rng_unit", status: "FIXED & PASS",
+        name: "rng_unit", status: "|r1|=0.0045",
         x: 485, y: 95, w: 380, h: 245,
-        ports: "+ in: clk, rst_n, step_en, seed_val[31:0]\n+ out: rand_bit_50, rand_pct[6:0], mon_id[5:0]",
-        methods: "galois_lfsr_32()  : sync reset seed_val\nlemire_scale()    : pct[0..99], id!=23"
+        ports: "+ in: clk, rst_n, roll_req, seed_val[31:0]\n+ out: roll_busy (32clk), roll_valid, rand_pct[6:0]",
+        methods: "galois_lfsr_burst32() : hardware 32-clk decorrelator\nlemire_scale()        : pct[0..99], 0 $random in RTL"
       },
       {
-        name: "collision_unit", status: "BMC PASS",
+        name: "map_rom + collision + encounter + loot", status: "19.2k+1k PASS",
         x: 35, y: 415, w: 830, h: 260,
-        ports: "+ in: curr_x/y[31:0], dir_dx/dy[31:0], cleared_mask[719:0]\n+ out: next_x/y[31:0], is_blocked, is_monster, is_chest, is_gate",
-        methods: "lookup_map_rom()  : 36x20 labyrinth bounds\ncheck_cleared()   : TILE_MONSTER/CHEST -> TILE_PATH"
+        ports: "+ in: pos_x[5:0], pos_y[4:0], cleared_mask[719:0], kills[3:0], keys[1:0]\n+ out: out_tile[2:0], out_obstacle[2:0], enemy_id, loot_flags[6:0]",
+        methods: "shift_add_idx()      : (y<<5)+(y<<2)+x (0 div/mod)\npity_safety_net()    : deterministic 3-key guarantee (cap 3)"
       }
     ]
   },
   {
     id: "pkg2", x: 1110, y: 70, w: 1110, h: 780,
-    tag: "PACKAGE 02 // COMBAT & SURVIVAL DATAPATH",
-    title: "02. Orchestrator, ALU & Coprocessors",
+    tag: "PACKAGE 02 // SOLO COMBAT & SURVIVAL DATAPATH (M1 + M2)",
+    title: "02. Orchestrator, Dual-ALU & Coprocessors",
     modules: [
       {
         name: "battle_top", status: "7/7 GATES PASS",
         x: 240, y: 85, w: 630, h: 180,
-        ports: "+ orchestrates: u_fsm, u_rng, u_alu, u_inv, u_sanity, u_stance\n+ manages: 4-hero squad, pity drop counter, turn arbitration",
-        methods: "dispatch_turn() · apply_pity_key() · check_victory_fainted()"
+        ports: "+ single DUT for tb_play.v (ready = !rng_busy && !write_pending)\n+ 11 top states GS_TITLE(0)..GS_QUIT(10), 8 solo heroes, 60+ ports",
+        methods: "map_sequencer() · combat_dispatch() · event_code[6:0] render cues"
       },
       {
-        name: "tactical_stance_unit", status: "k-Ind PASS",
+        name: "tactical_stance + hero_status", status: "UNIT PASS",
         x: 30, y: 345, w: 355, h: 280,
-        ports: "+ in: stance_select[1:0], base_atk/def[7:0]\n+ out: eff_atk/def[7:0], evasion, flee, regen",
-        methods: "shift_stance_mods() : Balanced..Agile\nclamp_floor_min1()  : eff >= 1"
+        ports: "+ in: stance[1:0], base_atk/def, tox/bleed/poison\n+ out: eff_atk/def, hero_limbs_ok[4:0], totem_revive",
+        methods: "shift_stance_mods() : Balanced..Agile (0-turn [Z])\nstatus_upkeep()     : Bloodlust, Detox, Bleed ticks"
       },
       {
-        name: "damage_alu", status: "BMC PASS",
+        name: "combat_resolver + damage_alu", status: "150k+ PASS",
         x: 420, y: 345, w: 270, h: 280,
-        ports: "+ in: atk, def, rng, limb, archetype\n+ out: p1/p2_damage, flee_pen",
-        methods: "calc_mitigation()\napply_crit_1_5x()\nsaturate_9bit()"
+        ports: "+ dual-ALU + skill_unit (32 skills)\n+ enemy_unit (5 limbs + crawl/disarm)",
+        methods: "calc_mitigation()\nlimb_sever_rules()\nsaturate_clamp()"
       },
       {
-        name: "sanity_meter_unit", status: "k-Ind PASS",
+        name: "sanity_meter_unit", status: "349 CHECKS",
         x: 725, y: 345, w: 355, h: 280,
-        ports: "+ in: step/encounter/panic pulses, restore\n+ out: mind/hunger[7:0], is_panic, is_starving",
-        methods: "arbitrate_mind_atomic() : [0..100]\narbitrate_hunger()      : [0..100]"
+        ports: "+ in: step/encounter/coin pulses, no_hunger\n+ out: mind/hunger[7:0], is_panic, is_starving",
+        methods: "single_source_of_truth() : +10 Hng / 32 steps\nclamp_max_mind()         : hero-specific max_mind"
       }
     ]
   },
   {
     id: "pkg3", x: 2370, y: 70, w: 970, h: 780,
-    tag: "PACKAGE 03 // STORAGE & RENDER",
-    title: "03. Inventory RAM, Sprites & UI",
+    tag: "PACKAGE 03 // STORAGE, GRAPHICS ROMs & PURE SHELL (M3 + M5)",
+    title: "03. Solo Inventory, 15 Sprite ROMs & UI",
     modules: [
       {
-        name: "inventory_ram", status: "FIXED & PASS",
+        name: "inventory_ram + item/chest_unit", status: "221k SWEEPS",
         x: 35, y: 95, w: 315, h: 260,
-        ports: "+ in: draft_load, hp_update, consume, receive\n+ out: char0..3_hp, poppy/mj/key_qty",
-        methods: "clamp_9bit_items() : min(255, a+b)\ncheck_team_fainted()"
+        ports: "+ in: hero_id, load/consume/recv, chest_open\n+ out: solo HP, 6 items, keys[1:0] (cap 3)",
+        methods: "character_rom()   : 8 hero base stats\nitem_chest_rules(): 25% Mimic, Tox/Overdose"
       },
       {
-        name: "monster_state_model", status: "BMC PASS",
+        name: "sprite_router + state_model (15 ROMs)", status: "108/108 CLEAN",
         x: 400, y: 95, w: 535, h: 260,
-        ports: "+ in: monster_id[5:0], state[1:0], row/col[4:0]\n+ out: pixel_val, is_transparent, width/height, rgb",
-        methods: "row_shift_injured() : Normal / Injured / Dead\nroute_36_entities()"
+        ports: "+ 8 funger_*_rom + monster + fantasy_creatures + sprite/chest/key_rom\n+ out: 24-bit TrueColor RGB, Normal/Injured/Dead postures",
+        methods: "pure_combinational() : 0 initial blocks, 0 latches\nshowcase_tbs()       : 6/6 tb_show_*.v clean"
       },
       {
-        name: "terminal_ui", status: "LINT CLEAN",
+        name: "tb_play.v + sim/terminal_ui_tasks.vh", status: "PURE I/O SHELL",
         x: 35, y: 420, w: 900, h: 230,
-        ports: "+ in: game_state, squad_hp, monster_rgb, map_tile\n+ out: ANSI TrueColor terminal frame buffer",
-        methods: "render_hud() · draw_battle_scene() · 0_string_overflow()"
+        ports: "+ instantiates ONLY battle_top (0 gameplay regs, falling-edge ready)\n+ port-wired map_rom.out_obstacle & character_rom (0 hierarchical calls)",
+        methods: "PLAY_GAME.bat atomic ESC[J blitter · 7/7 test_matrix.py PASS · 3/3 Golden Replay PASS"
       }
     ]
   },
   {
     id: "pkg4", x: 60, y: 960, w: 3280, h: 480,
-    tag: "PACKAGE 04 // FORMAL VERIFICATION GATE",
-    title: "04. Kiểm Chứng Hình Thức (Yosys + SymbiYosys + Z3)",
+    tag: "PACKAGE 04 // DO-254 7-GATE VERIFICATION, GOLDEN REPLAY & WAVEFORM",
+    title: "04. Kiểm Chứng 7 Cổng, 14 Unit TBs & GTKWave Capture",
     modules: [
       {
-        name: "FORMAL_VERIFICATION_SPEC", status: "8 LAYERS",
+        name: "7-Gate Comprehensive Suite", status: "7/7 PASS",
         x: 35, y: 95, w: 1020, h: 280,
-        ports: "+ L1 Input Contracts (assume) · L2 Hardware Safety · L3 9-bit Saturation · L4 Behavioral\n+ L5 Conservation/Monotonicity · L6 Concurrency · L7 Liveness (cover) · L8 Determinism",
-        methods: "proves_all_inputs_unlimited_cycles() // covers <= 64MB and infinite traces"
+        ports: "+ Stage 1: 34 RTL + 29 TBs 0 err/0 warn · Stage 2: 0 string overflow\n+ Stage 3: Bit-for-bit ALU · Stage 4: 100k LFSR |r1|=0.004456 < 0.05",
+        methods: "Stage 5: 272,514 FSM fuzz checks · Stage 6: 25 deep + 14 unit TBs · Stage 7: 48 chaos checks"
       },
       {
-        name: "SymbiYosys + Z3 Engine", status: "25s RUN",
+        name: "Golden-Trace Replay (§7.3)", status: "3/3 PASS",
         x: 1125, y: 95, w: 1020, h: 280,
-        ports: "+ input: 8 .sby harnesses + 27 .v RTL files (Yosys RTLIL -> SMT2)\n+ output: k-Induction Proof / Minimal Counterexample (.vcd)",
-        methods: "caught_bug_1(): inventory_ram 8-bit wrap-around\ncaught_bug_2(): rng_unit non-constant async reset"
+        ports: "+ Run 1: Normal Cahara → GS_VICTORY (state=8, 3/3 keys)\n+ Run 2: Hard Enki → GS_GAME_OVER (state=9) · Run 3: Pity Key (pity_key=1)",
+        methods: "tb_golden_replay.v (@negedge ready) + sim/diff_golden.py (0 diffs + outcome guards)"
       },
       {
-        name: "Regression & Lint Gate", status: "8/8 PASS",
+        name: "Waveform VCD & CI Gate (§9)", status: "CI GREEN",
         x: 2215, y: 95, w: 1025, h: 280,
-        ports: "+ Formal: 8/8 PASS (prove + cover)\n+ Yosys Lint: 27/27 Clean (0 latches) · Sim: 7/7 Gates PASS",
-        methods: "verify_zero_regression() // ready for presentation"
+        ports: "+ tb_waveform_trace.v → sim/funger_architecture.vcd → gtkwave_solo_rtl.svg\n+ GitHub Actions (.github/workflows/hardware_ci.yml): 7-Gate + 17 TBs + Matrix + Visual + Golden",
+        methods: "100% Pure Verilog RTL · Zero Python at Runtime · Ready for Final Defense"
       }
     ]
   }

@@ -67,9 +67,9 @@
   <div class="header">
     <div>
       <div class="eyebrow">HARDWARE ARCHITECTURE // VERILOG RTL</div>
-      <h1>Funger Hardware Engine — Top-Level Datapath &amp; Coprocessors</h1>
+      <h1>Funger Hardware Engine — Solo-RTL Top-Level Datapath &amp; Coprocessors</h1>
     </div>
-    <div class="meta">battle_top.v · 8 Formally Verified Units</div>
+    <div class="meta">battle_top.v · 34 Synthesizable RTL Modules · 7/7 Verification Gates</div>
   </div>
 
   <svg viewBox="0 0 960 460" xmlns="http://www.w3.org/2000/svg">
@@ -105,7 +105,7 @@
     <!-- battle_fsm -> battle_top (center orchestrator) -->
     <path d="M 226,105 H 296" fill="none" stroke="#f08a59" stroke-width="1.5" marker-end="url(#arrow-accent)"/>
     <rect x="234" y="96" width="54" height="14" rx="2" fill="#393e53"/>
-    <text x="261" y="106" fill="#f08a59" font-size="8" font-family="Geist Mono, monospace" text-anchor="middle">state[2:0]</text>
+    <text x="261" y="106" fill="#f08a59" font-size="8" font-family="Geist Mono, monospace" text-anchor="middle">b_state[4:0]</text>
 
     <!-- rng_unit -> battle_top -->
     <path d="M 226,225 H 260 Q 268,225 268,217 V 135 Q 268,127 276,127 H 296" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
@@ -144,58 +144,58 @@
     <!-- 1. battle_fsm -->
     <rect x="44" y="70" width="182" height="70" rx="6" fill="#2d3142" stroke="#f5f5f5" stroke-width="1.2"/>
     <text x="135" y="98" fill="#f5f5f5" font-size="12" font-weight="600" text-anchor="middle">battle_fsm</text>
-    <text x="135" y="116" fill="#949eb2" font-size="9" font-family="Geist Mono, monospace" text-anchor="middle">6-State Turn FSM · k-Ind PASS</text>
+    <text x="135" y="116" fill="#949eb2" font-size="9" font-family="Geist Mono, monospace" text-anchor="middle">21-State Combat · 272k Fuzz PASS</text>
 
     <!-- 2. rng_unit -->
     <rect x="44" y="190" width="182" height="70" rx="6" fill="#2d3142" stroke="#f5f5f5" stroke-width="1.2"/>
     <text x="135" y="218" fill="#f5f5f5" font-size="12" font-weight="600" text-anchor="middle">rng_unit</text>
-    <text x="135" y="236" fill="#949eb2" font-size="9" font-family="Geist Mono, monospace" text-anchor="middle">32-bit Galois LFSR · Sync Rst</text>
+    <text x="135" y="236" fill="#949eb2" font-size="9" font-family="Geist Mono, monospace" text-anchor="middle">32-clk Burst LFSR · |r1|=0.0045</text>
 
     <!-- 3. collision_unit -->
     <rect x="44" y="310" width="182" height="70" rx="6" fill="#2d3142" stroke="rgba(245,245,245,0.45)" stroke-width="1.1"/>
-    <text x="135" y="338" fill="#f5f5f5" font-size="12" font-weight="600" text-anchor="middle">collision_unit</text>
-    <text x="135" y="356" fill="#949eb2" font-size="9" font-family="Geist Mono, monospace" text-anchor="middle">36x20 Labyrinth · map_rom</text>
+    <text x="135" y="338" fill="#f5f5f5" font-size="12" font-weight="600" text-anchor="middle">map_rom + collision_unit</text>
+    <text x="135" y="356" fill="#949eb2" font-size="9" font-family="Geist Mono, monospace" text-anchor="middle">36x20 + out_obstacle · 0 div/mod</text>
 
     <!-- 4. battle_top (FOCAL #1) -->
     <rect x="304" y="70" width="332" height="82" rx="6" fill="rgba(240,138,89,0.10)" stroke="#f08a59" stroke-width="1.8"/>
-    <text x="470" y="102" fill="#f5f5f5" font-size="13" font-weight="600" text-anchor="middle">battle_top (System Orchestrator)</text>
-    <text x="470" y="122" fill="#f08a59" font-size="9" font-family="Geist Mono, monospace" text-anchor="middle">Squad Combat · Exploration · Pity · Arbitration</text>
+    <text x="470" y="102" fill="#f5f5f5" font-size="13" font-weight="600" text-anchor="middle">battle_top (Solo-RTL SoC Top)</text>
+    <text x="470" y="122" fill="#f08a59" font-size="9" font-family="Geist Mono, monospace" text-anchor="middle">11 GS_* States · encounter_unit · loot_unit</text>
 
-    <!-- 5. damage_alu (FOCAL #2) -->
+    <!-- 5. damage_alu + combat_resolver (FOCAL #2) -->
     <rect x="344" y="194" width="252" height="62" rx="6" fill="rgba(240,138,89,0.10)" stroke="#f08a59" stroke-width="1.6"/>
-    <text x="470" y="220" fill="#f5f5f5" font-size="12" font-weight="600" text-anchor="middle">damage_alu</text>
-    <text x="470" y="238" fill="#bfc0c0" font-size="9" font-family="Geist Mono, monospace" text-anchor="middle">9-bit Sat · Limb Crit · Archetypes</text>
+    <text x="470" y="220" fill="#f5f5f5" font-size="12" font-weight="600" text-anchor="middle">combat_resolver + damage_alu</text>
+    <text x="470" y="238" fill="#bfc0c0" font-size="9" font-family="Geist Mono, monospace" text-anchor="middle">Dual-ALU · skill_unit · enemy_unit</text>
 
     <!-- 6. tactical_stance_unit -->
     <rect x="298" y="320" width="162" height="62" rx="6" fill="#2d3142" stroke="#f5f5f5" stroke-width="1.1"/>
-    <text x="379" y="346" fill="#f5f5f5" font-size="12" font-weight="600" text-anchor="middle">tactical_stance_unit</text>
-    <text x="379" y="364" fill="#949eb2" font-size="9" font-family="Geist Mono, monospace" text-anchor="middle">4 Stances · Min-1 Clamp</text>
+    <text x="379" y="346" fill="#f5f5f5" font-size="12" font-weight="600" text-anchor="middle">tactical_stance + status</text>
+    <text x="379" y="364" fill="#949eb2" font-size="9" font-family="Geist Mono, monospace" text-anchor="middle">4 Stances · Tox/Bleed/Limbs</text>
 
     <!-- 7. sanity_meter_unit -->
     <rect x="480" y="320" width="162" height="62" rx="6" fill="#2d3142" stroke="#f5f5f5" stroke-width="1.1"/>
     <text x="561" y="346" fill="#f5f5f5" font-size="12" font-weight="600" text-anchor="middle">sanity_meter_unit</text>
-    <text x="561" y="364" fill="#949eb2" font-size="9" font-family="Geist Mono, monospace" text-anchor="middle">Mind/Hunger [0..100]</text>
+    <text x="561" y="364" fill="#949eb2" font-size="9" font-family="Geist Mono, monospace" text-anchor="middle">Mind/Hunger · Single SoT</text>
 
     <!-- 8. inventory_ram -->
     <rect x="712" y="70" width="206" height="82" rx="6" fill="#2d3142" stroke="#739fdf" stroke-width="1.4"/>
-    <text x="815" y="102" fill="#f5f5f5" font-size="12" font-weight="600" text-anchor="middle">inventory_ram</text>
-    <text x="815" y="120" fill="#739fdf" font-size="9" font-family="Geist Mono, monospace" text-anchor="middle">4-Hero HP · 9-bit Sat Items</text>
-    <text x="815" y="136" fill="#949eb2" font-size="8" font-family="Geist Mono, monospace" text-anchor="middle">Poppy · Medicinal · Keys</text>
+    <text x="815" y="102" fill="#f5f5f5" font-size="12" font-weight="600" text-anchor="middle">inventory_ram + item/chest</text>
+    <text x="815" y="120" fill="#739fdf" font-size="9" font-family="Geist Mono, monospace" text-anchor="middle">Solo HP · 7 Items · Keys Cap 3</text>
+    <text x="815" y="136" fill="#949eb2" font-size="8" font-family="Geist Mono, monospace" text-anchor="middle">Totem · Poppy · Herb · Bread · Meat · Vial</text>
 
     <!-- 9. monster_state_model -->
     <rect x="712" y="196" width="206" height="74" rx="6" fill="#2d3142" stroke="#f5f5f5" stroke-width="1.1"/>
-    <text x="815" y="226" fill="#f5f5f5" font-size="12" font-weight="600" text-anchor="middle">monster_state_model</text>
-    <text x="815" y="244" fill="#949eb2" font-size="9" font-family="Geist Mono, monospace" text-anchor="middle">36 Entities · 3 Postures</text>
+    <text x="815" y="226" fill="#f5f5f5" font-size="12" font-weight="600" text-anchor="middle">sprite_router + state_model</text>
+    <text x="815" y="244" fill="#949eb2" font-size="9" font-family="Geist Mono, monospace" text-anchor="middle">8 Heroes · 36 Monsters × 3 States</text>
 
-    <!-- 10. terminal_ui -->
+    <!-- 10. tb_play + terminal_ui_tasks.vh -->
     <rect x="712" y="310" width="206" height="72" rx="6" fill="#2d3142" stroke="rgba(245,245,245,0.45)" stroke-width="1.1" stroke-dasharray="4,2"/>
-    <text x="815" y="340" fill="#f5f5f5" font-size="12" font-weight="600" text-anchor="middle">terminal_ui</text>
-    <text x="815" y="358" fill="#949eb2" font-size="9" font-family="Geist Mono, monospace" text-anchor="middle">ANSI TrueColor Display</text>
+    <text x="815" y="340" fill="#f5f5f5" font-size="12" font-weight="600" text-anchor="middle">tb_play + terminal_ui_tasks.vh</text>
+    <text x="815" y="358" fill="#949eb2" font-size="9" font-family="Geist Mono, monospace" text-anchor="middle">Pure I/O Shell · 108/108 Clean</text>
   </svg>
 
   <div class="footer">
-    <span>LEGEND: Solid Orange = Focal Control/Datapath · Blue = State/Render Bus · Dashed = Map/UI Boundary</span>
-    <span>Yosys Lint: 27/27 Clean · SBY Formal: 8/8 PASS</span>
+    <span>LEGEND: Solid Orange = Focal Solo-RTL Control/Datapath · Blue = State/Render Bus · Dashed = TB I/O Shell Boundary</span>
+    <span>RTL: 34 Modules (-Wall 0 Warn) · 7/7 Gates · 14 Unit TBs · 3/3 Golden Replays</span>
   </div>
 </div>
 </body>
