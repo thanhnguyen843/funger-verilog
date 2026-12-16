@@ -13,6 +13,9 @@ funger_terminal/sim/*
 !funger_terminal/sim/golden_solo_run*.in
 !funger_terminal/sim/diff_golden.py
 
+# Generated audit statistics
+funger_terminal/audit_*_stats.json
+
 # Python cache & temporary files
 __pycache__/
 *.py[cod]
@@ -23,3 +26,6 @@ __pycache__/
 .idea/
 *.swp
 *.bak
+
+# SymbiYosys work directories
+funger_terminal/formal/*/

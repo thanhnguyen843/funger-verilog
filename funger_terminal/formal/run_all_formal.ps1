@@ -15,8 +15,17 @@ $targets = @(
     "monster_state_model.sby"
 )
 
+$failed = @()
 foreach ($t in $targets) {
     Write-Host "=== Running sby -f $t ===" -ForegroundColor Cyan
     & sby -f $t
     Write-Host "Exit code: $LASTEXITCODE"
+    if ($LASTEXITCODE -ne 0) { $failed += $t }
 }
+
+if ($failed.Count -gt 0) {
+    Write-Host "FORMAL FAILED: $($failed -join ', ')" -ForegroundColor Red
+    exit 1
+}
+Write-Host "ALL $($targets.Count) FORMAL TARGETS PASS" -ForegroundColor Green
+exit 0

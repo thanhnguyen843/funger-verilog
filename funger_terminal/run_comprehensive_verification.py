@@ -114,6 +114,8 @@ def run_stage6_deep_and_unit_tests(src_files):
 
 
 def main():
+    # Keep stage banners in order with child-process output when stdout is redirected (CI logs)
+    sys.stdout.reconfigure(line_buffering=True)
     print("*" * 78)
     print("    FEAR & HUNGER: ADVANCED HARDWARE VERIFICATION SUITE (7 GATES)     ")
     print("       Standards: DO-254 / OpenTitan RISC-V / Golden Reference Model  ")
