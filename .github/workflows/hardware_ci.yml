@@ -30,30 +30,53 @@ jobs:
           python funger_terminal/run_comprehensive_verification.py
 
       - name: Run Solo Unit & System Integration Testbenches
+        working-directory: funger_terminal
         run: |
           set -euo pipefail
-          cd funger_terminal
           mkdir -p sim
           for t in rng_unit map_collision encounter_unit loot_unit \
                    damage_alu combat_resolver enemy_unit hero_status_unit sanity_meter_unit \
                    skill_unit character_rom inventory_ram item_unit chest_unit \
                    full_map_victory dual_mode_top waveform_trace; do
             echo "=== tb_$t"
+            trap 'echo "::error::tb_'"$t"' failed"' ERR
             iverilog -Wall -g2012 -Isrc -Isim -o sim/tb_$t.out tb/tb_$t.v src/*.v
             vvp -n sim/tb_$t.out
           done
-          iverilog -Wall -g2012 -Isrc -Isim -o sim/funger_play.out tb/tb_play.v src/*.v
-          python test_matrix.py
-          python audit_visual_screen_inspector.py
 
-          echo "=== tb_golden_replay (§7.3 3-Run Golden-Trace Regression)"
+      - name: Run End-to-End Test Matrix
+        working-directory: funger_terminal
+        run: |
+          set -euo pipefail
+          iverilog -Wall -g2012 -Isrc -Isim -o sim/funger_play.out tb/tb_play.v src/*.v
+          python test_matrix.py 2>&1 | tee sim/test_matrix.log || {
+            grep -E "FAIL|ERROR|Error|Traceback" sim/test_matrix.log | head -8 | sed 's/^/::error::/'
+            exit 1
+          }
+
+      - name: Run Visual Screen Inspector
+        working-directory: funger_terminal
+        run: |
+          set -euo pipefail
+          python audit_visual_screen_inspector.py 2>&1 | tee sim/visual.log || {
+            tail -5 sim/visual.log | sed 's/^/::error::/'
+            exit 1
+          }
+
+      - name: Run 3-Run Golden-Trace Regression (§7.3)
+        working-directory: funger_terminal
+        run: |
+          set -euo pipefail
           iverilog -Wall -g2012 -Isrc -Isim -o sim/tb_golden_replay.out tb/tb_golden_replay.v src/*.v
           vvp -n sim/tb_golden_replay.out +IN_FILE=sim/golden_solo_run1.in +TRACE_OUT=sim/replay_solo_run1.log +EXPECT_VICTORY
           vvp -n sim/tb_golden_replay.out +IN_FILE=sim/golden_solo_run2.in +TRACE_OUT=sim/replay_solo_run2.log +EXPECT_GAME_OVER
           vvp -n sim/tb_golden_replay.out +IN_FILE=sim/golden_solo_run3.in +TRACE_OUT=sim/replay_solo_run3.log +EXPECT_PITY_KEY
           python sim/diff_golden.py
 
-          echo "=== Visual Showcase Testbenches (tb_show_*)"
+      - name: Run Visual Showcase Testbenches (tb_show_*)
+        working-directory: funger_terminal
+        run: |
+          set -euo pipefail
           for s in characters events models monster_states monsters victory_lose; do
             iverilog -Wall -g2012 -Isrc -Isim -o sim/tb_show_$s.out tb/tb_show_$s.v src/*.v
             vvp -n sim/tb_show_$s.out > /dev/null
