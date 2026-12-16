@@ -4,10 +4,12 @@
 module rng_unit_formal (
     input  wire        clk,
     input  wire        rst_n,
-    input  wire        step_en,
+    input  wire        roll_req,
     input  wire [31:0] seed_val
 );
 
+    wire        roll_busy;
+    wire        roll_valid;
     wire [31:0] lfsr_val;
     wire        rand_bit_50;
     wire [6:0]  rand_pct;
@@ -16,8 +18,10 @@ module rng_unit_formal (
     rng_unit dut (
         .clk(clk),
         .rst_n(rst_n),
-        .step_en(step_en),
+        .roll_req(roll_req),
         .seed_val(seed_val),
+        .roll_busy(roll_busy),
+        .roll_valid(roll_valid),
         .lfsr_val(lfsr_val),
         .rand_bit_50(rand_bit_50),
         .rand_pct(rand_pct),
@@ -39,6 +43,9 @@ module rng_unit_formal (
             // L2: LFSR must never lock up at 0
             assert (lfsr_val != 32'd0);
 
+            // L2: Burst handshake outputs are mutually exclusive
+            assert (!(roll_busy && roll_valid));
+
             // L3: Percentage strictly in [0, 99]
             assert (rand_pct <= 7'd99);
 
@@ -46,7 +53,22 @@ module rng_unit_formal (
             assert (rand_monster_id >= 6'd1 && rand_monster_id <= 6'd36);
             assert (rand_monster_id != 6'd23);
 
-            // L7: Cover boundary values
+            // L4: 32-clock burst handshake protocol (1-inductive properties)
+            if ($past(rst_n)) begin
+                if ($past(!roll_busy && roll_req)) begin
+                    assert (roll_busy && !roll_valid);
+                end
+                if ($past(!roll_busy && !roll_req)) begin
+                    assert (!roll_busy && !roll_valid && (lfsr_val == $past(lfsr_val)));
+                end
+                if ($past(roll_valid)) begin
+                    assert (!roll_valid);
+                end
+            end
+
+            // L7: Cover burst completion and boundary values
+            cover (roll_busy);
+            cover (roll_valid);
             cover (rand_pct == 7'd0);
             cover (rand_pct == 7'd99);
             cover (rand_monster_id == 6'd24);
