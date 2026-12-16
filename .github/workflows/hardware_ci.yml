@@ -2,9 +2,9 @@ name: Hardware Verification CI/CD
 
 on:
   push:
-    branches: [ "main", "develop", "feature/**" ]
+    branches: [ "main", "develop", "feature/**", "refactor/**" ]
   pull_request:
-    branches: [ "main", "develop", "feature/**" ]
+    branches: [ "main", "develop", "feature/**", "refactor/**" ]
 
 jobs:
   verify-hardware:
@@ -25,15 +25,17 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y iverilog
 
-      - name: Run Master Comprehensive Verification Suite
+      - name: Run Master 7-Gate Comprehensive Verification Suite
         run: |
           python funger_terminal/run_comprehensive_verification.py
 
-      - name: Run System Integration Testbenches
+      - name: Run Solo Unit & System Integration Testbenches
         run: |
+          set -euo pipefail
           cd funger_terminal
           mkdir -p sim
-          for t in damage_alu combat_resolver enemy_unit hero_status_unit sanity_meter_unit \
+          for t in rng_unit map_collision encounter_unit loot_unit \
+                   damage_alu combat_resolver enemy_unit hero_status_unit sanity_meter_unit \
                    skill_unit character_rom inventory_ram item_unit chest_unit \
                    full_map_victory dual_mode_top waveform_trace; do
             echo "=== tb_$t"
