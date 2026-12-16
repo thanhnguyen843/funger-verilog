@@ -711,6 +711,10 @@ def test_07_core_verification_tbs():
     print("=" * 72)
     core_runs = [
         ("Damage ALU 2x2 Matrix", "tb_damage_alu.out", "ALU CHECKS PASSED SUCCESSFULLY!"),
+        ("RNG 32-Clock Burst Unit", "tb_rng_unit.out", "tb_rng_unit: PASS"),
+        ("Map & Collision Unit", "tb_map_collision.out", "tb_map_collision: PASS"),
+        ("Encounter Selection Unit", "tb_encounter_unit.out", "tb_encounter_unit: PASS"),
+        ("Loot & Exhaustive Pity Unit", "tb_loot_unit.out", "tb_loot_unit: PASS"),
         ("Deep Logic Suite", "deep_test.out", "FIRST-PRINCIPLES HARDWARE VERIFICATION CHECKS PASSED!"),
         ("50k FSM Random Fuzzer", "fuzz_sim.out", "[PASS] tb_fsm_fuzzer"),
         ("Tri-State Monster Morphology (36x3)", "tb_show_monster_states.out", "Tri-State Postural Morphology & Amber Palette showcase complete for all 36 monsters!"),
@@ -739,6 +743,10 @@ def main():
             srcs = get_all_src_files()
             compile_tb("tb_play.v", "funger_play.out", srcs)
             compile_tb("tb_damage_alu.v", "tb_damage_alu.out", [os.path.join(SRC_DIR, "damage_alu.v")])
+            compile_tb("tb_rng_unit.v", "tb_rng_unit.out", [os.path.join(SRC_DIR, "rng_unit.v")])
+            compile_tb("tb_map_collision.v", "tb_map_collision.out", [os.path.join(SRC_DIR, "map_rom.v"), os.path.join(SRC_DIR, "collision_unit.v")])
+            compile_tb("tb_encounter_unit.v", "tb_encounter_unit.out", [os.path.join(SRC_DIR, "encounter_unit.v")])
+            compile_tb("tb_loot_unit.v", "tb_loot_unit.out", [os.path.join(SRC_DIR, "loot_unit.v")])
             compile_tb("tb_deep_logic_suite.v", "deep_test.out", srcs)
             compile_tb("tb_fsm_fuzzer.v", "fuzz_sim.out", srcs)
             compile_tb(
