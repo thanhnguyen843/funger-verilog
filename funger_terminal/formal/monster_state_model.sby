@@ -1,0 +1,25 @@
+[tasks]
+prove
+cover
+
+[options]
+prove: mode bmc
+prove: depth 1
+cover: mode cover
+cover: depth 1
+
+[engines]
+smtbmc z3
+
+[script]
+read -formal -sv monster.v
+read -formal -sv fantasy_creatures.v
+read -formal -sv monster_state_model.v
+read -formal -sv monster_state_model_formal.sv
+prep -top monster_state_model_formal
+
+[files]
+../src/monster.v
+../src/fantasy_creatures.v
+../src/monster_state_model.v
+monster_state_model_formal.sv

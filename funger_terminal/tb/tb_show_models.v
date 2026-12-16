@@ -6,27 +6,26 @@
 // ============================================================================
 
 `timescale 1ns / 1ps
+`include "battle_defs.vh"
 
 module tb_show_models;
 
     // Databases & Submodules
-    character_rom u_char_rom(.char_id(4'd1), .is_hard_mode(1'b0), .char_hp(), .char_atk(), .char_def(), .char_name(), .char_class());
-    monster_rom   u_mon_rom(.monster_id(6'd1), .is_elite(1'b0), .base_hp(), .base_atk(), .base_def(), .spawn_weight(), .is_default_elite());
-    sprite_router u_router();
+    `include "terminal_ui_tasks.vh"
 
     // Chest Sprite ROM instances
     reg  [5:0]  c_r_t, c_c_t, c_r_b, c_c_b;
-    wire [23:0] c_rgb_t, c_rgb_b;
-    wire        c_trans_t, c_trans_b;
-    chest_sprite_rom u_chest_t (.row(c_r_t), .col(c_c_t), .color_rgb(c_rgb_t), .is_transparent(c_trans_t));
-    chest_sprite_rom u_chest_b (.row(c_r_b), .col(c_c_b), .color_rgb(c_rgb_b), .is_transparent(c_trans_b));
+    wire [23:0] sm_c_rgb_t, sm_c_rgb_b;
+    wire        sm_c_trans_t, sm_c_trans_b;
+    chest_sprite_rom u_sm_chest_t (.row(c_r_t), .col(c_c_t), .color_rgb(sm_c_rgb_t), .is_transparent(sm_c_trans_t));
+    chest_sprite_rom u_sm_chest_b (.row(c_r_b), .col(c_c_b), .color_rgb(sm_c_rgb_b), .is_transparent(sm_c_trans_b));
 
     // Key Sprite ROM instances
     reg  [5:0]  k_r_t, k_c_t, k_r_b, k_c_b;
-    wire [23:0] k_rgb_t, k_rgb_b;
-    wire        k_trans_t, k_trans_b;
-    key_sprite_rom u_key_t (.row(k_r_t), .col(k_c_t), .color_rgb(k_rgb_t), .is_transparent(k_trans_t));
-    key_sprite_rom u_key_b (.row(k_r_b), .col(k_c_b), .color_rgb(k_rgb_b), .is_transparent(k_trans_b));
+    wire [23:0] sm_k_rgb_t, sm_k_rgb_b;
+    wire        sm_k_trans_t, sm_k_trans_b;
+    key_sprite_rom u_sm_key_t (.row(k_r_t), .col(k_c_t), .color_rgb(sm_k_rgb_t), .is_transparent(sm_k_trans_t));
+    key_sprite_rom u_sm_key_b (.row(k_r_b), .col(k_c_b), .color_rgb(sm_k_rgb_b), .is_transparent(sm_k_trans_b));
 
     // Healing Items ROM instances (mapped to 20x20 hardware sprite_rom)
     reg  [5:0]  hb_r_t, hb_c_t, hb_r_b, hb_c_b;
@@ -39,53 +38,7 @@ module tb_show_models;
     sprite_rom u_flower_t (.sprite_id(3'd3), .x(fl_c_t[4:0]), .y(fl_r_t[4:0]), .pixel_out(fl_pix_t));
     sprite_rom u_flower_b (.sprite_id(3'd3), .x(fl_c_b[4:0]), .y(fl_r_b[4:0]), .pixel_out(fl_pix_b));
 
-    // ------------------------------------------------------------------------
-    // Half-block ANSI pixel printer
-    // ------------------------------------------------------------------------
-    task print_hb_pixel;
-        input        tt;
-        input [7:0]  rt, gt, bt;
-        input        tb;
-        input [7:0]  rb, gb, bb;
-        begin
-            if (!tt && !tb) begin
-                $write("\033[38;2;%0d;%0d;%0dm\033[48;2;%0d;%0d;%0dm\342\226\200\033[0m", rt, gt, bt, rb, gb, bb);
-            end else if (!tt && tb) begin
-                $write("\033[0m\033[38;2;%0d;%0d;%0dm\342\226\200\033[0m", rt, gt, bt);
-            end else if (tt && !tb) begin
-                $write("\033[0m\033[38;2;%0d;%0d;%0dm\342\226\204\033[0m", rb, gb, bb);
-            end else begin
-                $write(" ");
-            end
-        end
-    endtask
 
-    // ------------------------------------------------------------------------
-    // Pink health bar printer
-    // ------------------------------------------------------------------------
-    task print_pink_health_bar;
-        input [7:0] curr;
-        input [7:0] max_v;
-        input integer bar_len;
-        integer filled, j;
-        begin
-            if (max_v > 0)
-                filled = (curr * bar_len) / max_v;
-            else
-                filled = 0;
-            if (filled > bar_len) filled = bar_len;
-            if (filled == 0 && curr > 0) filled = 1;
-
-            $write("\033[1;37m[\033[0m");
-            for (j = 0; j < filled; j = j + 1) begin
-                $write("\033[48;2;255;105;180m \033[0m");
-            end
-            for (j = filled; j < bar_len; j = j + 1) begin
-                $write("\033[48;2;50;50;50m \033[0m");
-            end
-            $write("\033[1;37m]\033[0m");
-        end
-    endtask
 
     // ------------------------------------------------------------------------
     // Helper task to get Monster Lore & Behavior
@@ -152,9 +105,9 @@ module tb_show_models;
         reg [23:0]  pt_rgb, pb_rgb;
         integer     avg_stat;
         begin
-            u_char_rom.get_character(cid, 1'b0, hp, atk, def, name, role);
-            u_char_rom.get_character(cid, 1'b1, hp, atk_ts, def_ts, name, role);
-            u_router.get_funger_dim(cid, pw, ph);
+            ui_lookup_character(cid, 1'b0, hp, atk, def, name, role);
+            ui_lookup_character(cid, 1'b1, hp, atk_ts, def_ts, name, role);
+            ui_get_funger_dim(cid, pw, ph);
             avg_stat = (hp + atk + def) / 3;
 
             // Render 14 half-block lines (= 28 pixel rows)
@@ -162,7 +115,7 @@ module tb_show_models;
                 // Left: Sprite Canvas (28 characters wide)
                 for (c = 0; c < 28; c = c + 1) begin
                     if (c < pw && lp * 2 < ph) begin
-                        u_router.sample_funger_pixel(cid, lp*2, lp*2+1, c, 1'b0, pt, pt_rgb, pb, pb_rgb);
+                        ui_sample_funger_pixel(cid, lp*2, lp*2+1, c, 1'b0, pt, pt_rgb, pb, pb_rgb);
                         print_hb_pixel(pt, pt_rgb[23:16], pt_rgb[15:8], pt_rgb[7:0],
                                        pb, pb_rgb[23:16], pb_rgb[15:8], pb_rgb[7:0]);
                     end else begin
@@ -241,9 +194,9 @@ module tb_show_models;
         reg [23:0]  pt_rgb, pb_rgb;
         reg [300:0] lore1, lore2;
         begin
-            u_mon_rom.get_monster(mid, 1'b0, nhp, natk, ndef, weight, def_elite);
-            u_mon_rom.get_monster(mid, 1'b1, ehp, eatk, edef, weight, dummy_el);
-            u_router.get_monster_dim(mid, mw, mh);
+            ui_lookup_monster(mid, 1'b0, nhp, natk, ndef, weight, def_elite);
+            ui_lookup_monster(mid, 1'b1, ehp, eatk, edef, weight, dummy_el);
+            ui_get_monster_dim(mid, mw, mh);
             get_monster_lore(mid, lore1, lore2);
 
             // 13 half-block lines (= 26 pixel rows)
@@ -251,7 +204,7 @@ module tb_show_models;
                 // Left: Monster Sprite Canvas (28 chars wide)
                 for (c = 0; c < 28; c = c + 1) begin
                     if (c < mw && lp * 2 < mh) begin
-                        u_router.sample_monster_pixel(mid, lp*2, lp*2+1, c, pt, pt_rgb, pb, pb_rgb);
+                        ui_sample_monster_pixel(mid, lp*2, lp*2+1, c, pt, pt_rgb, pb, pb_rgb);
                         print_hb_pixel(pt, pt_rgb[23:16], pt_rgb[15:8], pt_rgb[7:0],
                                        pb, pb_rgb[23:16], pb_rgb[15:8], pb_rgb[7:0]);
                     end else begin
@@ -281,7 +234,7 @@ module tb_show_models;
                                 $write("\033[1;34m| \033[42;1;30m[STANDARD]\033[0m   \033[1;33m#%02d ", mid);
 
                             if (mid != 6'd23) begin
-                                u_mon_rom.print_monster_name(mid);
+                                ui_print_monster_name(mid);
                                 $write("\033[0m \033[1;37m[%2dx%2d 1-Bit Phosphor Art]\033[0m", mw, mh);
                                 if (def_elite) $write(" \033[1;35m|\033[0m");
                                 else           $write(" \033[1;34m|\033[0m");
@@ -360,8 +313,8 @@ module tb_show_models;
                 for (c = 0; c < 28; c = c + 1) begin
                     if (c < 20 && lp * 2 < 23) begin
                         c_c_t = c; c_c_b = c; #1;
-                        print_hb_pixel(c_trans_t, c_rgb_t[23:16], c_rgb_t[15:8], c_rgb_t[7:0],
-                                       c_trans_b, c_rgb_b[23:16], c_rgb_b[15:8], c_rgb_b[7:0]);
+                        print_hb_pixel(sm_c_trans_t, sm_c_rgb_t[23:16], sm_c_rgb_t[15:8], sm_c_rgb_t[7:0],
+                                       sm_c_trans_b, sm_c_rgb_b[23:16], sm_c_rgb_b[15:8], sm_c_rgb_b[7:0]);
                     end else begin
                         $write(" ");
                     end
@@ -390,8 +343,8 @@ module tb_show_models;
                 for (c = 0; c < 28; c = c + 1) begin
                     if (c < 11 && lp * 2 < 22) begin
                         k_c_t = c; k_c_b = c; #1;
-                        print_hb_pixel(k_trans_t, k_rgb_t[23:16], k_rgb_t[15:8], k_rgb_t[7:0],
-                                       k_trans_b, k_rgb_b[23:16], k_rgb_b[15:8], k_rgb_b[7:0]);
+                        print_hb_pixel(sm_k_trans_t, sm_k_rgb_t[23:16], sm_k_rgb_t[15:8], sm_k_rgb_t[7:0],
+                                       sm_k_trans_b, sm_k_rgb_b[23:16], sm_k_rgb_b[15:8], sm_k_rgb_b[7:0]);
                     end else begin
                         $write(" ");
                     end
@@ -488,15 +441,15 @@ module tb_show_models;
 
             // 8 Characters
             for (i = 1; i <= 8; i = i + 1) begin
-                u_char_rom.get_character(i[3:0], 1'b0, hp, atk, def, nm, cl);
-                u_char_rom.get_character(i[3:0], 1'b1, hp, atk_ts, def_ts, nm, cl);
+                ui_lookup_character(i[3:0], 1'b0, hp, atk, def, nm, cl);
+                ui_lookup_character(i[3:0], 1'b1, hp, atk_ts, def_ts, nm, cl);
                 $display(" H%0d | Hero      | %-24s | %3d |   %2d / %2d   |   %2d / %2d   | Dual Mode Hero (F&H vs T&S)", i, nm, hp, atk, def, atk_ts, def_ts);
             end
             $display("-----+-----------+--------------------------+-----+-------------+-------------+-----------------------------");
 
             // 36 Monsters
             for (i = 1; i <= 36; i = i + 1) begin
-                u_mon_rom.get_monster(i[5:0], 1'b0, hp, atk, def, w, is_el);
+                ui_lookup_monster(i[5:0], 1'b0, hp, atk, def, w, is_el);
                 $write(" M%02d| ", i);
                 if (i == 23) $write("Mimic     | ");
                 else if (is_el) $write("Elite Mon | ");

@@ -1,0 +1,23 @@
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+prove: depth 10
+cover: mode cover
+cover: depth 10
+
+[engines]
+smtbmc z3
+
+[script]
+read -formal -sv battle_defs.vh
+read -formal -sv tactical_stance_unit.v
+read -formal -sv tactical_stance_unit_formal.sv
+prep -top tactical_stance_unit_formal
+
+[files]
+../src/battle_defs.vh
+../src/tactical_stance_unit.v
+tactical_stance_unit_formal.sv

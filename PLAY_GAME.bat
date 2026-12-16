@@ -32,7 +32,17 @@ if %ERRORLEVEL% NEQ 0 (
 )
 
 echo [*] Compiling Verilog RTL modules and interactive testbench...
-iverilog -Wall -g2012 -I src -o sim/funger_play.out ^
+iverilog -Wall -g2012 -I src -I sim -o sim/funger_play.out ^
+    src/battle_top.v ^
+    src/battle_fsm.v ^
+    src/encounter_unit.v ^
+    src/enemy_unit.v ^
+    src/combat_resolver.v ^
+    src/skill_unit.v ^
+    src/item_unit.v ^
+    src/chest_unit.v ^
+    src/loot_unit.v ^
+    src/hero_status_unit.v ^
     src/damage_alu.v ^
     src/rng_unit.v ^
     src/character_rom.v ^
@@ -57,7 +67,6 @@ iverilog -Wall -g2012 -I src -o sim/funger_play.out ^
     src/tactical_stance_unit.v ^
     src/sanity_meter_unit.v ^
     src/sprite_router.v ^
-    src/terminal_ui.v ^
     tb/tb_play.v
 if %ERRORLEVEL% NEQ 0 (
     echo.

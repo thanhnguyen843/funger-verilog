@@ -2,13 +2,13 @@ name: Hardware Verification CI/CD
 
 on:
   push:
-    branches: [ "main", "develop", "feature/**" ]
+    branches: [ "main", "develop", "feature/**", "fix/**", "refactor/**" ]
   pull_request:
-    branches: [ "main", "develop", "feature/**" ]
+    branches: [ "main", "develop", "feature/**", "fix/**", "refactor/**" ]
 
 jobs:
   verify-hardware:
-    name: DO-254 / OpenTitan 5-Gate Hardware Verification
+    name: DO-254 / OpenTitan 7-Gate Hardware Verification
     runs-on: ubuntu-latest
 
     steps:
@@ -25,20 +25,36 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y iverilog
 
-      - name: Run Master Comprehensive Verification Suite
+      - name: Run Master 7-Gate Comprehensive Verification Suite
         run: |
           python funger_terminal/run_comprehensive_verification.py
 
-      - name: Run System Integration Testbenches
+      - name: Run Solo Unit & System Integration Testbenches
         run: |
+          set -euo pipefail
           cd funger_terminal
           mkdir -p sim
-          iverilog -Wall -g2012 -Isrc -o sim/tb_game_check.out tb/tb_game_check.v src/*.v
-          vvp sim/tb_game_check.out
-          iverilog -Wall -g2012 -Isrc -o sim/tb_battle_auto.out tb/tb_battle_auto.v src/*.v
-          vvp sim/tb_battle_auto.out
-          iverilog -Wall -g2012 -Isrc -o sim/tb_damage_alu.out tb/tb_damage_alu.v src/damage_alu.v
-          vvp sim/tb_damage_alu.out
-          iverilog -Wall -g2012 -Isrc -o sim/funger_play.out tb/tb_play.v src/*.v
-          python local_test_matrix.py
+          for t in rng_unit map_collision encounter_unit loot_unit \
+                   damage_alu combat_resolver enemy_unit hero_status_unit sanity_meter_unit \
+                   skill_unit character_rom inventory_ram item_unit chest_unit \
+                   full_map_victory dual_mode_top waveform_trace; do
+            echo "=== tb_$t"
+            iverilog -Wall -g2012 -Isrc -Isim -o sim/tb_$t.out tb/tb_$t.v src/*.v
+            vvp -n sim/tb_$t.out
+          done
+          iverilog -Wall -g2012 -Isrc -Isim -o sim/funger_play.out tb/tb_play.v src/*.v
+          python test_matrix.py
           python audit_visual_screen_inspector.py
+
+          echo "=== tb_golden_replay (§7.3 3-Run Golden-Trace Regression)"
+          iverilog -Wall -g2012 -Isrc -Isim -o sim/tb_golden_replay.out tb/tb_golden_replay.v src/*.v
+          vvp -n sim/tb_golden_replay.out +IN_FILE=sim/golden_solo_run1.in +TRACE_OUT=sim/replay_solo_run1.log +EXPECT_VICTORY
+          vvp -n sim/tb_golden_replay.out +IN_FILE=sim/golden_solo_run2.in +TRACE_OUT=sim/replay_solo_run2.log +EXPECT_GAME_OVER
+          vvp -n sim/tb_golden_replay.out +IN_FILE=sim/golden_solo_run3.in +TRACE_OUT=sim/replay_solo_run3.log +EXPECT_PITY_KEY
+          python sim/diff_golden.py
+
+          echo "=== Visual Showcase Testbenches (tb_show_*)"
+          for s in characters events models monster_states monsters victory_lose; do
+            iverilog -Wall -g2012 -Isrc -Isim -o sim/tb_show_$s.out tb/tb_show_$s.v src/*.v
+            vvp -n sim/tb_show_$s.out > /dev/null
+          done

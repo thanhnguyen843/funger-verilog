@@ -23,7 +23,7 @@ This document outlines the standard Git workflow, RTL hygiene invariants, and ve
    - Keep [`PLAY_GAME.bat`](PLAY_GAME.bat) as the **only `.bat` file** in the repository (zero Python at runtime; uses `iverilog -Wall -g2012` + `vvp sim/funger_play.out` + PowerShell raw-key/atomic frame blitter).
    - Python (`*.py` in `funger_terminal/`) must remain strictly offline verification, auditing, linting, or reference helpers.
 4. **Enforce Strict RTL & Solo UI Invariants:**
-   - Across all **27** `funger_terminal/src/*.v` modules and **19** `funger_terminal/tb/*.v` testbenches: `0` `$random` calls in `src/*.v`, `0` non-power-of-2 `/` or `%`, `0` hierarchical probes in RTL, and `0` `iverilog -Wall -g2012` warnings.
+   - Across all **34** `funger_terminal/src/*.v` modules and **29** active `funger_terminal/tb/*.v` testbenches: `0` `$random` calls in `src/*.v`, `0` non-power-of-2 `/` or `%`, `0` hierarchical probes in RTL or TB, `0` `initial`/sim-only constructs in RTL, and `0` `iverilog -Wall -g2012` warnings.
    - Across all Solo Explorer screens: `<= 44` visible rows x exact `100` columns, `0` mid-game `\x1b[2J` clear-screen flashes (allowed only on init/exit), `0` yellow `\033[43m` menu glare, and `0` string truncations.
 5. **Verify locally before pushing.** Pass the full **7-Stage Comprehensive Verification Suite** and Solo/Audit checks (see Step 3).
 6. **Scope your work & keep the repository clean.** Never commit simulation outputs (`*.out`, `*.vcd`, `*.csv`) or scratch/development rule notes (stored outside git in `clone/`).
@@ -58,7 +58,6 @@ Make your RTL, testbench, or documentation changes, then execute the verificatio
 python funger_terminal/run_comprehensive_verification.py
 
 # 2. Pure Verilog Solo Explorer & Hardware Integration Suites (from funger_terminal/)
-python local_test_matrix.py                  # 26 Solo Explorer & RTL suites + UI invariants
 python test_matrix.py                        # 7 fast Solo & RTL CI integration suites
 python audit_visual_screen_inspector.py      # 108/108 monster tri-state visual audit
 python audit_5000_deep_adversarial_matrix.py # 5,000/5,000 combinatorial & adversarial matrix
@@ -86,10 +85,10 @@ git push -u origin feature/<name>
 4. Add a concise title and description summarizing changes.
 5. **Automated CI Execution:** GitHub Actions automatically executes [`.github/workflows/hardware_ci.yml`](.github/workflows/hardware_ci.yml), running:
    - `python funger_terminal/run_comprehensive_verification.py` (7-Stage verification suite)
-   - Strict `iverilog -Wall -g2012` + `vvp` integration runs (`tb_game_check.v`, `tb_battle_auto.v`, `tb_damage_alu.v`, `tb_play.v`)
-   - `python local_test_matrix.py` (26 Solo Explorer & RTL suites)
+   - Strict `iverilog -Wall -g2012 -Isrc -Isim` + `vvp -n` integration runs (all 14 Solo unit tests, `tb_full_map_victory.v`, `tb_dual_mode_top.v`, `tb_waveform_trace.v`, `tb_play.v`)
+   - `python test_matrix.py` (7 Solo Explorer & RTL CI integration suites)
    - `python audit_visual_screen_inspector.py` (108/108 visual render checks)
-6. Ensure the green checkmark appears (`DO-254 / OpenTitan 5-Gate Hardware Verification`) before requesting review from the Team Leader.
+6. Ensure the green checkmark appears (`DO-254 / OpenTitan 7-Gate Hardware Verification`) before requesting review from the Team Leader.
 
 ---
 
@@ -159,6 +158,6 @@ git push origin feature/<your-branch>
 **A:** Check these criteria before opening a PR:
 1. `git status` shows only clean, intended source modifications (no temporary files, extra `.bat` launchers, or simulation binaries).
 2. `python funger_terminal/run_comprehensive_verification.py` completes with all **7 Stages** passing `100%`.
-3. `python local_test_matrix.py` (`26/26`), `python audit_visual_screen_inspector.py` (`108/108`), and `python audit_5000_deep_adversarial_matrix.py` (`5,000/5,000`) pass with zero warnings or UI invariant violations.
+3. `python test_matrix.py` (`7/7`), `python audit_visual_screen_inspector.py` (`108/108`), and `python audit_5000_deep_adversarial_matrix.py` (`5,000/5,000`) pass with zero warnings or UI invariant violations.
 4. `PLAY_GAME.bat` compiles with `iverilog -Wall -g2012` (`0` warnings) and launches `vvp sim/funger_play.out` cleanly with zero Python at runtime.
 5. Your branch targets `develop`, not `main`.

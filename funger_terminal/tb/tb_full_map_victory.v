@@ -1,362 +1,124 @@
 // ============================================================================
-// FULL-MAP 100% VICTORY HARDWARE TESTBENCH: tb_full_map_victory.v
-// Top-Level End-to-End Hardware Verification:
-//   - Slaying all 10 monsters across the 36x20 Labyrinth
-//   - Opening all 7 chests
-//   - Collecting >= 3 Runic Keys
-//   - Visiting all 525 reachable non-wall tiles (100% map coverage)
-//   - Achieving STATE_VICTORY at the Cyan Exit Gate (35, 6)
-// Standards: DO-254 Level A / TS. Nguyen Dinh Han (HUST FaMI - COA / CS365 / IT3080)
+// tb_full_map_victory.v - full solo expedition on battle_top (FIX_PLAN §7.2)
+// Cahara, normal mode, walks the route in sim/tour_moves.txt with real fights.
+// Asserts: all 10 map monsters killed, all 7 chests opened, 3/3 keys, hero
+// standing on a gate, is_victory. A Mimic chest adds one extra kill.
+// The fights are luck-based, so seeds 1..MAX_SEEDS are tried until one run
+// survives; the checks are then made on that run (and count in every run).
 // ============================================================================
 
 `timescale 1ns / 1ps
 `include "battle_defs.vh"
+`include "solo_rtl_defs.vh"
 
 module tb_full_map_victory;
 
-    reg        clk;
-    reg        rst_n;
-    reg        cmd_en;
-    reg [3:0]  cmd_type;
-    reg [7:0]  cmd_param1;
-    reg [7:0]  cmd_param2;
-    reg [7:0]  cmd_param3;
+    `include "battle_top_harness.vh"
 
-    wire [3:0]  game_state_out;
-    wire signed [31:0] player_x_out;
-    wire signed [31:0] player_y_out;
-    wire [31:0] step_count_out;
+    localparam MAX_SEEDS = 20;
 
-    wire [5:0]  enemy_id_out;
-    wire [7:0]  enemy_hp_out;
-    wire [7:0]  enemy_max_hp_out;
+    integer fd, ch, s, guard_cnt, won, spoils, mimics, t;
+    reg [719:0] foe_tiles, chest_tiles;
 
-    wire [1:0]  active_pal_idx_out;
-    wire [4:0]  active_pal_id_out;
-    wire [7:0]  active_pal_hp_out;
-    wire [7:0]  active_pal_max_hp_out;
-
-    wire [4:0]  pal0_id_out;
-    wire [7:0]  pal0_hp_out;
-    wire [7:0]  pal0_max_hp_out;
-
-    wire [4:0]  pal1_id_out;
-    wire [7:0]  pal1_hp_out;
-    wire [7:0]  pal1_max_hp_out;
-
-    wire [4:0]  pal2_id_out;
-    wire [7:0]  pal2_hp_out;
-    wire [7:0]  pal2_max_hp_out;
-
-    wire [4:0]  pal3_id_out;
-    wire [7:0]  pal3_hp_out;
-    wire [7:0]  pal3_max_hp_out;
-
-    wire [7:0]  normal_herb_qty_out;
-    wire [7:0]  strong_crys_qty_out;
-    wire [7:0]  key_qty_out;
-    wire        is_hard_mode_out;
-
-    wire [7:0]  battle_turn_out;
-    wire [1:0]  battle_status_out;
-    wire        game_finished_out;
-    wire        is_victory_out;
-
-    wire [7:0]  last_dmg_dealt_out;
-    wire [7:0]  last_dmg_taken_out;
-    wire [2:0]  last_event_flag_out;
-
-    // Instantiate Synthesizable Top Module
-    battle_top dut (
-        .clk                 (clk),
-        .rst_n               (rst_n),
-        .cmd_en              (cmd_en),
-        .cmd_type            (cmd_type),
-        .cmd_param1          (cmd_param1),
-        .cmd_param2          (cmd_param2),
-        .cmd_param3          (cmd_param3),
-
-        .game_state_out      (game_state_out),
-        .player_x_out        (player_x_out),
-        .player_y_out        (player_y_out),
-        .step_count_out      (step_count_out),
-
-        .enemy_id_out        (enemy_id_out),
-        .enemy_hp_out        (enemy_hp_out),
-        .enemy_max_hp_out    (enemy_max_hp_out),
-
-        .active_pal_idx_out  (active_pal_idx_out),
-        .active_pal_id_out   (active_pal_id_out),
-        .active_pal_hp_out   (active_pal_hp_out),
-        .active_pal_max_hp_out(active_pal_max_hp_out),
-
-        .pal0_id_out         (pal0_id_out),
-        .pal0_hp_out         (pal0_hp_out),
-        .pal0_max_hp_out     (pal0_max_hp_out),
-
-        .pal1_id_out         (pal1_id_out),
-        .pal1_hp_out         (pal1_hp_out),
-        .pal1_max_hp_out     (pal1_max_hp_out),
-
-        .pal2_id_out         (pal2_id_out),
-        .pal2_hp_out         (pal2_hp_out),
-        .pal2_max_hp_out     (pal2_max_hp_out),
-
-        .pal3_id_out         (pal3_id_out),
-        .pal3_hp_out         (pal3_hp_out),
-        .pal3_max_hp_out     (pal3_max_hp_out),
-
-        .normal_herb_qty_out (normal_herb_qty_out),
-        .strong_crys_qty_out (strong_crys_qty_out),
-        .key_qty_out         (key_qty_out),
-        .is_hard_mode_out    (is_hard_mode_out),
-
-        .battle_turn_out     (battle_turn_out),
-        .battle_status_out   (battle_status_out),
-        .game_finished_out   (game_finished_out),
-        .is_victory_out      (is_victory_out),
-
-        .last_dmg_dealt_out  (last_dmg_dealt_out),
-        .last_dmg_taken_out  (last_dmg_taken_out),
-        .last_event_flag_out (last_event_flag_out)
-    );
-
-    // 100MHz System Clock Generation (10ns period)
-    always #5 clk = ~clk;
-
-    // Command Dispatch Task (driving on negedge clk to guarantee setup/hold)
-    task send_cmd;
-        input [3:0] t;
-        input [7:0] p1;
-        input [7:0] p2;
-        input [7:0] p3;
+    // Fight with the menu like a player: cut the legs, then execute the head
+    task fight;
         begin
-            @(negedge clk);
-            cmd_en     = 1'b1;
-            cmd_type   = t;
-            cmd_param1 = p1;
-            cmd_param2 = p2;
-            cmd_param3 = p3;
-            @(posedge clk);
-            @(negedge clk);
-            cmd_en     = 1'b0;
-            cmd_type   = 4'd0;
-            cmd_param1 = 8'd0;
-            cmd_param2 = 8'd0;
-            cmd_param3 = 8'd0;
-            @(posedge clk);
+            guard_cnt = 0;
+            if (event_code == `EV_MIMIC) mimics = mimics + 1;
+            while (game_state == `GS_BATTLE && guard_cnt < 200) begin
+                guard_cnt = guard_cnt + 1;
+                if (event_code == `EV_VICTORY_SPOILS) begin
+                    spoils = spoils + 1;
+                    press(`KEY_CONFIRM, 4'd0);
+                end else if (coin_prompt || coin_result_valid) begin
+                    press(`KEY_CONFIRM, 4'd0);
+                end else if (hero_hp < 8'd60 && cnt_herb != 0 && hero_tox < hero_max_tox) begin
+                    use_item(4'd3);
+                end else if (hero_hp < 8'd60 && cnt_poppy != 0 && hero_tox < hero_max_tox) begin
+                    use_item(4'd2);
+                end else begin
+                    press(`KEY_NUM, 4'd1);                          // ATTACK
+                    press(`KEY_CONFIRM, 4'd0);
+                    press(`KEY_NUM, enemy_crawling ? 4'd1 : 4'd5);  // HEAD / LEGS
+                    press(`KEY_CONFIRM, 4'd0);
+                end
+            end
+            check(guard_cnt < 200, "battle ends within 200 actions");
         end
     endtask
 
-    // File descriptor and tour buffer
-    integer fd, char_in, move_idx, total_moves;
-    reg [7:0] tour_buf [0:1023];
-    integer battles_fought;
-    integer pass_count;
-    integer fail_count;
+    task map_upkeep;
+        begin
+            if (hero_hunger >= 8'd60 && cnt_bread != 0)     use_item(4'd4);
+            else if (hero_hunger >= 8'd60 && cnt_meat != 0) use_item(4'd5);
+            if (hero_tox >= 8'd50 && cnt_vial != 0)         use_item(4'd6);
+            if (hero_hp < 8'd90 && cnt_poppy != 0 && hero_tox < 8'd50) use_item(4'd2);
+        end
+    endtask
+
+    task run_tour;
+        begin
+            spoils = 0; mimics = 0;
+            fd = $fopen("sim/tour_moves.txt", "r");
+            if (fd == 0) fd = $fopen("funger_terminal/sim/tour_moves.txt", "r");
+            if (fd == 0) begin
+                $display("[FAIL] sim/tour_moves.txt not found");
+                $fatal(1);
+            end
+            ch = $fgetc(fd);
+            while (ch != -1 && game_state == `GS_MAP) begin
+                case (ch)
+                    "w": press(`KEY_UP,    4'd0);
+                    "s": press(`KEY_DOWN,  4'd0);
+                    "a": press(`KEY_LEFT,  4'd0);
+                    "d": press(`KEY_RIGHT, 4'd0);
+                    default: ;
+                endcase
+                if (game_state == `GS_CHEST_SCREEN) press(`KEY_CONFIRM, 4'd0);
+                if (game_state == `GS_BATTLE) fight;
+                if (game_state == `GS_MAP) map_upkeep;
+                check(kills == spoils, "kill counter equals fights won");
+                check(keys <= 2'd3, "keys never above 3");
+                ch = $fgetc(fd);
+            end
+            $fclose(fd);
+        end
+    endtask
 
     initial begin
-        clk = 0;
-        rst_n = 0;
-        cmd_en = 0;
-        cmd_type = 0;
-        cmd_param1 = 0;
-        cmd_param2 = 0;
-        cmd_param3 = 0;
-        pass_count = 0;
-        fail_count = 0;
+        foe_tiles = 720'd0; chest_tiles = 720'd0;      // idx = 36*y + x (§3.2)
+        foe_tiles[2*36+14]  = 1; foe_tiles[6*36+10]  = 1; foe_tiles[7*36+20]  = 1;
+        foe_tiles[4*36+28]  = 1; foe_tiles[11*36+14] = 1; foe_tiles[11*36+24] = 1;
+        foe_tiles[15*36+8]  = 1; foe_tiles[15*36+20] = 1;
+        foe_tiles[6*36+34]  = 1; foe_tiles[14*36+34] = 1;
+        chest_tiles[2*36+8]   = 1; chest_tiles[3*36+22]  = 1; chest_tiles[11*36+6]  = 1;
+        chest_tiles[11*36+18] = 1; chest_tiles[10*36+28] = 1; chest_tiles[17*36+12] = 1;
+        chest_tiles[17*36+26] = 1;
 
-        $display("\n================================================================================");
-        $display("   TOP-LEVEL FULL-MAP 100%% VICTORY HARDWARE VERIFICATION (battle_top.v)");
-        $display("   Standards: DO-254 Level A / TS. Nguyen Dinh Han (HUST FaMI)");
-        $display("================================================================================");
-
-        // Load 645-step Tour Moves from File
-        fd = $fopen("funger_terminal/sim/tour_moves.txt", "r");
-        if (fd == 0) begin
-            $display("[FATAL ERROR] Could not open funger_terminal/sim/tour_moves.txt!");
-            $finish;
-        end
-
-        total_moves = 0;
-        char_in = $fgetc(fd);
-        while (char_in != -1) begin
-            if (char_in == "w" || char_in == "a" || char_in == "s" || char_in == "d") begin
-                tour_buf[total_moves] = char_in[7:0];
-                total_moves = total_moves + 1;
-            end
-            char_in = $fgetc(fd);
-        end
-        $fclose(fd);
-        $display("[*] Successfully loaded %0d tour moves into hardware testbench buffer.", total_moves);
-
-        // ====================================================================
-        // TEST CAMPAIGN 1: MODE 0 (FEAR & HUNGER - NORMAL MODE)
-        // ====================================================================
-        $display("\n[*] --- EXECUTING CAMPAIGN 1: Mode 0 (Fear & Hunger / Normal Mode) ---");
-        rst_n = 0;
-        #20;
-        rst_n = 1;
-        #10;
-
-        // Title Screen: Pick Mode 0 (Normal)
-        send_cmd(4'd1, 8'd1, 8'd0, 8'd0);
-        // Narrator: Continue
-        send_cmd(4'd1, 8'd1, 8'd0, 8'd0);
-        // Companion Draft: Cahara (1), D'arce (2), Enki (3), Ragnvaldr (4)
-        send_cmd(4'd1, 8'd1, 8'd2, 8'd3);
-
-        if (game_state_out === `STATE_MAP && player_x_out === 32'sd2 && player_y_out === 32'sd2) begin
-            $display("  [PASS] Mode 0: Initialized at (2, 2) in STATE_MAP. Max HPs: P0=%0d, P1=%0d, P2=%0d, P3=%0d",
-                     pal0_max_hp_out, pal1_max_hp_out, pal2_max_hp_out, pal3_max_hp_out);
-            pass_count = pass_count + 1;
-        end else begin
-            $display("  [FAIL] Mode 0: Initialization failed! state=%0d pos=(%0d,%0d)", game_state_out, player_x_out, player_y_out);
-            fail_count = fail_count + 1;
-        end
-
-        battles_fought = 0;
-        for (move_idx = 0; move_idx < total_moves; move_idx = move_idx + 1) begin
-            if (game_state_out === `STATE_VICTORY || game_state_out === `STATE_GAME_OVER) begin
-                // Exit tour early if reached gate
+        won = 0;
+        for (s = 1; s <= MAX_SEEDS && !won; s = s + 1) begin
+            start_game(nth_seed(s), 1'b0, 4'd1);
+            check(hero_hp == hero_max_hp && keys == 0, "expedition starts fresh");
+            run_tour;
+            if (is_victory) begin
+                won = 1;
+                $display("  seed %0d: kills=%0d mimics=%0d chests=%0d keys=%0d steps=%0d gate=(%0d,%0d) hp=%0d",
+                         s, kills, mimics, chests_looted, keys, step_count, pos_x, pos_y, hero_hp);
+                check((cleared_mask & foe_tiles) == foe_tiles,     "all 10 map monsters cleared");
+                check((cleared_mask & chest_tiles) == chest_tiles, "all 7 chests cleared");
+                check(kills == 10 + mimics, "kills == 10 map monsters + Mimic");
+                check(mimics <= 1,          "at most one Mimic");
+                check(chests_looted == 7,   "chests_looted == 7");
+                check(keys == 2'd3,         "3 of 3 keys");
+                check(pos_x == 35 && (pos_y == 6 || pos_y == 14), "hero stands on a gate");
             end else begin
-                // Send Move
-                send_cmd(4'd4, tour_buf[move_idx], 8'd0, 8'd0);
-
-                // If Battle Encountered: Resolve Combat to the death!
-                if (game_state_out === `STATE_BATTLE_LOOP) begin
-                    battles_fought = battles_fought + 1;
-                    while (game_state_out === `STATE_BATTLE_LOOP) begin
-                        // Decapitating Head strike (1.5x damage)
-                        send_cmd(4'd1, 8'd1, 8'd0, 8'd0);
-                    end
-                end
+                $display("  seed %0d: no win (state=%0d kills=%0d pos=%0d,%0d killer=%0d)",
+                         s, game_state, kills, pos_x, pos_y, killer_id);
+                check(is_game_over, "a lost run ends in GAME OVER, not stuck");
             end
         end
-
-        $display("[*] Mode 0 Campaign Completed: Battles Fought = %0d, Keys = %0d, End Pos = (%0d, %0d)",
-                 battles_fought, key_qty_out, player_x_out, player_y_out);
-
-        if (game_state_out === `STATE_VICTORY && is_victory_out === 1'b1 && key_qty_out >= 8'd3 && player_x_out === 32'sd35 && player_y_out === 32'sd6) begin
-            $display("  [PASS] Mode 0: 100%% GUARANTEED VICTORY ACHIEVED ON REAL HARDWARE CLOCK!");
-            pass_count = pass_count + 1;
-        end else begin
-            $display("  [FAIL] Mode 0: Did not achieve victory! state=%0d keys=%0d pos=(%0d,%0d)",
-                     game_state_out, key_qty_out, player_x_out, player_y_out);
-            fail_count = fail_count + 1;
-        end
-
-        // ====================================================================
-        // TEST CAMPAIGN 2: MODE 1 (TERROR & STARVATION - HARDCORE MODE)
-        // ====================================================================
-        $display("\n[*] --- EXECUTING CAMPAIGN 2: Mode 1 (Terror & Starvation / Hardcore Mode) ---");
-        rst_n = 0;
-        #20;
-        rst_n = 1;
-        #10;
-
-        // Title Screen: Pick Mode 1 (Hardcore: '2')
-        send_cmd(4'd1, "2", 8'd0, 8'd0);
-        // Narrator: Hardcore
-        send_cmd(4'd1, "2", 8'd0, 8'd0);
-        // Companion Draft: Cahara (1), D'arce (2), Enki (3), Ragnvaldr (4)
-        send_cmd(4'd1, 8'd1, 8'd2, 8'd3);
-
-        if (game_state_out === `STATE_MAP && is_hard_mode_out === 1'b1) begin
-            $display("  [PASS] Mode 1: Initialized at (2, 2) in STATE_MAP (Hardcore=1). Baseline HPs: P0=%0d, P1=%0d, P2=%0d, P3=%0d",
-                     pal0_max_hp_out, pal1_max_hp_out, pal2_max_hp_out, pal3_max_hp_out);
-            pass_count = pass_count + 1;
-        end else begin
-            $display("  [FAIL] Mode 1: Initialization failed! state=%0d hard=%0d", game_state_out, is_hard_mode_out);
-            fail_count = fail_count + 1;
-        end
-
-        battles_fought = 0;
-        for (move_idx = 0; move_idx < total_moves; move_idx = move_idx + 1) begin
-            if (game_state_out === `STATE_VICTORY || game_state_out === `STATE_GAME_OVER) begin
-                // End early
-            end else begin
-                // Out-of-combat field medicine: heal wounded combatants if supplies available
-                if (game_state_out === `STATE_MAP) begin
-                    if (pal1_hp_out < 8'd60 && normal_herb_qty_out > 8'd0) begin
-                        send_cmd(4'd5, 8'd0, 8'd0, 8'd0); // Open bag
-                        send_cmd(4'd1, 8'd1, 8'd0, 8'd0); // Use Poppy on Pal 1
-                        send_cmd(4'd0, 8'd0, 8'd0, 8'd0); // Close bag
-                    end
-                    if (pal2_hp_out < 8'd60 && normal_herb_qty_out > 8'd0) begin
-                        send_cmd(4'd5, 8'd0, 8'd0, 8'd0); // Open bag
-                        send_cmd(4'd1, 8'd2, 8'd0, 8'd0); // Use Poppy on Pal 2
-                        send_cmd(4'd0, 8'd0, 8'd0, 8'd0); // Close bag
-                    end
-                    if (pal3_hp_out < 8'd60 && normal_herb_qty_out > 8'd0) begin
-                        send_cmd(4'd5, 8'd0, 8'd0, 8'd0); // Open bag
-                        send_cmd(4'd1, 8'd3, 8'd0, 8'd0); // Use Poppy on Pal 3
-                        send_cmd(4'd0, 8'd0, 8'd0, 8'd0); // Close bag
-                    end
-                    if (pal2_hp_out < 8'd40 && strong_crys_qty_out > 8'd0) begin
-                        send_cmd(4'd5, 8'd0, 8'd0, 8'd0); // Open bag
-                        send_cmd(4'd2, 8'd2, 8'd0, 8'd0); // Use Weed on Pal 2
-                        send_cmd(4'd0, 8'd0, 8'd0, 8'd0); // Close bag
-                    end
-                    if (pal3_hp_out < 8'd40 && strong_crys_qty_out > 8'd0) begin
-                        send_cmd(4'd5, 8'd0, 8'd0, 8'd0); // Open bag
-                        send_cmd(4'd2, 8'd3, 8'd0, 8'd0); // Use Weed on Pal 3
-                        send_cmd(4'd0, 8'd0, 8'd0, 8'd0); // Close bag
-                    end
-                end
-
-                // Send Move
-                send_cmd(4'd4, tour_buf[move_idx], 8'd0, 8'd0);
-
-                // If Battle Encountered:
-                if (game_state_out === `STATE_BATTLE_LOOP) begin
-                    battles_fought = battles_fought + 1;
-                    // In combat: switch to highest attack hero (Enki slot 2 or Ragnvaldr slot 3)
-                    send_cmd(4'd5, 8'd2, 8'd0, 8'd0); // Switch to Enki (ATK=32)
-
-                    while (game_state_out === `STATE_BATTLE_LOOP) begin
-                        // If active pal drops low (< 25 HP), rotate to slot 3 (Ragnvaldr)
-                        if (active_pal_hp_out <= 8'd25 && active_pal_idx_out == 2'd2 && pal3_hp_out > 8'd30) begin
-                            send_cmd(4'd5, 8'd3, 8'd0, 8'd0);
-                        end else if (active_pal_hp_out <= 8'd25 && active_pal_idx_out == 2'd3 && pal1_hp_out > 8'd30) begin
-                            send_cmd(4'd5, 8'd1, 8'd0, 8'd0);
-                        end else begin
-                            // Decapitating Head strike (1.5x damage)
-                            send_cmd(4'd1, 8'd1, 8'd0, 8'd0);
-                        end
-                    end
-                end
-            end
-        end
-
-        $display("[*] Mode 1 Campaign Completed: Battles Fought = %0d, Keys = %0d, End Pos = (%0d, %0d)",
-                 battles_fought, key_qty_out, player_x_out, player_y_out);
-
-        if (game_state_out === `STATE_VICTORY && is_victory_out === 1'b1 && key_qty_out >= 8'd3 && player_x_out === 32'sd35 && player_y_out === 32'sd6) begin
-            $display("  [PASS] Mode 1: 100%% GUARANTEED HARDCORE VICTORY ACHIEVED ON REAL HARDWARE CLOCK!");
-            pass_count = pass_count + 1;
-        end else begin
-            $display("  [FAIL] Mode 1: Did not achieve victory! state=%0d keys=%0d pos=(%0d,%0d)",
-                     game_state_out, key_qty_out, player_x_out, player_y_out);
-            fail_count = fail_count + 1;
-        end
-
-        // ====================================================================
-        // FINAL SUMMARY
-        // ====================================================================
-        $display("\n================================================================================");
-        $display("   HARDWARE FULL-MAP VICTORY VERIFICATION SUMMARY:");
-        $display("   Total Passed Invariants: %0d", pass_count);
-        $display("   Total Failed Invariants: %0d", fail_count);
-        if (fail_count == 0) begin
-            $display("   >>> ALL HARDWARE CAMPAIGNS PASSED 100%%! ZERO RTL DEFECTS! <<<");
-            $display("   >>> FULL MAP CLEARANCE & VICTORY MATHEMATICALLY & PHYSICALLY PROVEN! <<<");
-        end else begin
-            $display("   >>> HARDWARE VERIFICATION FAILED! DEFECTS DETECTED! <<<");
-        end
-        $display("================================================================================\n");
-
-        $finish;
+        check(won == 1, "a full clear is reachable");
+        finish_test("tb_full_map_victory");
     end
 
 endmodule

@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 560" width="1280" height="560">
+<rect width="100%" height="100%" fill="#0d1117"/>
+<rect x="0" y="0" width="1280" height="44" fill="#161b22"/>
+<line x1="0" y1="44" x2="1280" y2="44" stroke="#30363d" stroke-width="1"/>
+<text x="18" y="27" fill="#e6edf3" font-family="JetBrains Mono, monospace" font-size="14" font-weight="700">GTKWave Capture — sim/funger_architecture.vcd (tb_waveform_trace · Solo-RTL battle_top)</text>
+<text x="1255" y="27" fill="#7ee787" font-family="JetBrains Mono, monospace" font-size="12" text-anchor="end">0 ns → 1715 ns · 100 MHz clk (10 ns)</text>
+<line x1="195.0" y1="52" x2="195.0" y2="504" stroke="#21262d" stroke-width="1"/>
+<text x="195.0" y="48" fill="#8b949e" font-family="JetBrains Mono, monospace" font-size="10" text-anchor="middle">0ns</text>
+<line x1="318.6" y1="52" x2="318.6" y2="504" stroke="#21262d" stroke-width="1"/>
+<text x="318.6" y="48" fill="#8b949e" font-family="JetBrains Mono, monospace" font-size="10" text-anchor="middle">200ns</text>
+<line x1="442.2" y1="52" x2="442.2" y2="504" stroke="#21262d" stroke-width="1"/>
+<text x="442.2" y="48" fill="#8b949e" font-family="JetBrains Mono, monospace" font-size="10" text-anchor="middle">400ns</text>
+<line x1="565.8" y1="52" x2="565.8" y2="504" stroke="#21262d" stroke-width="1"/>
+<text x="565.8" y="48" fill="#8b949e" font-family="JetBrains Mono, monospace" font-size="10" text-anchor="middle">600ns</text>
+<line x1="689.5" y1="52" x2="689.5" y2="504" stroke="#21262d" stroke-width="1"/>
+<text x="689.5" y="48" fill="#8b949e" font-family="JetBrains Mono, monospace" font-size="10" text-anchor="middle">800ns</text>
+<line x1="813.1" y1="52" x2="813.1" y2="504" stroke="#21262d" stroke-width="1"/>
+<text x="813.1" y="48" fill="#8b949e" font-family="JetBrains Mono, monospace" font-size="10" text-anchor="middle">1000ns</text>
+<line x1="936.7" y1="52" x2="936.7" y2="504" stroke="#21262d" stroke-width="1"/>
+<text x="936.7" y="48" fill="#8b949e" font-family="JetBrains Mono, monospace" font-size="10" text-anchor="middle">1200ns</text>
+<line x1="1060.3" y1="52" x2="1060.3" y2="504" stroke="#21262d" stroke-width="1"/>
+<text x="1060.3" y="48" fill="#8b949e" font-family="JetBrains Mono, monospace" font-size="10" text-anchor="middle">1400ns</text>
+<line x1="1183.9" y1="52" x2="1183.9" y2="504" stroke="#21262d" stroke-width="1"/>
+<text x="1183.9" y="48" fill="#8b949e" font-family="JetBrains Mono, monospace" font-size="10" text-anchor="middle">1600ns</text>
+<line x1="195" y1="44" x2="195" y2="534" stroke="#30363d" stroke-width="1"/>
+<text x="183" y="90.0" fill="#c9d1d9" font-family="JetBrains Mono, monospace" font-size="12" text-anchor="end">key_valid</text>
+<rect x="225.9" y="72.0" width="6.2" height="28.0" fill="#79c0ff" fill-opacity="0.22"/>
+<rect x="244.4" y="72.0" width="6.2" height="28.0" fill="#79c0ff" fill-opacity="0.22"/>
+<rect x="263.0" y="72.0" width="6.2" height="28.0" fill="#79c0ff" fill-opacity="0.22"/>
+<rect x="281.5" y="72.0" width="6.2" height="28.0" fill="#79c0ff" fill-opacity="0.22"/>
+<rect x="300.1" y="72.0" width="6.2" height="28.0" fill="#79c0ff" fill-opacity="0.22"/>
+<rect x="331.0" y="72.0" width="6.2" height="28.0" fill="#79c0ff" fill-opacity="0.22"/>
+<rect x="361.9" y="72.0" width="6.2" height="28.0" fill="#79c0ff" fill-opacity="0.22"/>
+<rect x="392.8" y="72.0" width="6.2" height="28.0" fill="#79c0ff" fill-opacity="0.22"/>
+<rect x="423.7" y="72.0" width="6.2" height="28.0" fill="#79c0ff" fill-opacity="0.22"/>
+<rect x="454.6" y="72.0" width="6.2" height="28.0" fill="#79c0ff" fill-opacity="0.22"/>
+<rect x="683.3" y="72.0" width="6.2" height="28.0" fill="#79c0ff" fill-opacity="0.22"/>
+<rect x="701.8" y="72.0" width="6.2" height="28.0" fill="#79c0ff" fill-opacity="0.22"/>
+<rect x="720.4" y="72.0" width="6.2" height="28.0" fill="#79c0ff" fill-opacity="0.22"/>
+<rect x="738.9" y="72.0" width="6.2" height="28.0" fill="#79c0ff" fill-opacity="0.22"/>
+<path d="M 195.0,100.0 L 225.9,100.0 L 225.9,72.0 L 232.1,72.0 L 232.1,100.0 L 244.4,100.0 L 244.4,72.0 L 250.6,72.0 L 250.6,100.0 L 263.0,100.0 L 263.0,72.0 L 269.2,72.0 L 269.2,100.0 L 281.5,100.0 L 281.5,72.0 L 287.7,72.0 L 287.7,100.0 L 300.1,100.0 L 300.1,72.0 L 306.3,72.0 L 306.3,100.0 L 331.0,100.0 L 331.0,72.0 L 337.2,72.0 L 337.2,100.0 L 361.9,100.0 L 361.9,72.0 L 368.1,72.0 L 368.1,100.0 L 392.8,100.0 L 392.8,72.0 L 399.0,72.0 L 399.0,100.0 L 423.7,100.0 L 423.7,72.0 L 429.9,72.0 L 429.9,100.0 L 454.6,100.0 L 454.6,72.0 L 460.8,72.0 L 460.8,100.0 L 683.3,100.0 L 683.3,72.0 L 689.5,72.0 L 689.5,100.0 L 701.8,100.0 L 701.8,72.0 L 708.0,72.0 L 708.0,100.0 L 720.4,100.0 L 720.4,72.0 L 726.5,72.0 L 726.5,100.0 L 738.9,100.0 L 738.9,72.0 L 745.1,72.0 L 745.1,100.0 L 1255.0,100.0" fill="none" stroke="#79c0ff" stroke-width="1.8"/>
+<rect x="0" y="108" width="1280" height="44" fill="#11161d"/>
+<text x="183" y="134.0" fill="#c9d1d9" font-family="JetBrains Mono, monospace" font-size="12" text-anchor="end">ready</text>
+<rect x="198.1" y="116.0" width="83.4" height="28.0" fill="#3fb950" fill-opacity="0.22"/>
+<rect x="284.6" y="116.0" width="18.5" height="28.0" fill="#3fb950" fill-opacity="0.22"/>
+<rect x="321.7" y="116.0" width="12.4" height="28.0" fill="#3fb950" fill-opacity="0.22"/>
+<rect x="352.6" y="116.0" width="12.4" height="28.0" fill="#3fb950" fill-opacity="0.22"/>
+<rect x="383.5" y="116.0" width="12.4" height="28.0" fill="#3fb950" fill-opacity="0.22"/>
+<rect x="414.4" y="116.0" width="12.4" height="28.0" fill="#3fb950" fill-opacity="0.22"/>
+<rect x="445.3" y="116.0" width="12.4" height="28.0" fill="#3fb950" fill-opacity="0.22"/>
+<rect x="674.0" y="116.0" width="68.0" height="28.0" fill="#3fb950" fill-opacity="0.22"/>
+<rect x="1193.2" y="116.0" width="61.8" height="28.0" fill="#3fb950" fill-opacity="0.22"/>
+<path d="M 195.0,144.0 L 198.1,144.0 L 198.1,116.0 L 281.5,116.0 L 281.5,144.0 L 284.6,144.0 L 284.6,116.0 L 303.2,116.0 L 303.2,144.0 L 321.7,144.0 L 321.7,116.0 L 334.1,116.0 L 334.1,144.0 L 352.6,144.0 L 352.6,116.0 L 365.0,116.0 L 365.0,144.0 L 383.5,144.0 L 383.5,116.0 L 395.9,116.0 L 395.9,144.0 L 414.4,144.0 L 414.4,116.0 L 426.8,116.0 L 426.8,144.0 L 445.3,144.0 L 445.3,116.0 L 457.7,116.0 L 457.7,144.0 L 674.0,144.0 L 674.0,116.0 L 742.0,116.0 L 742.0,144.0 L 1193.2,144.0 L 1193.2,116.0 L 1255.0,116.0" fill="none" stroke="#3fb950" stroke-width="1.8"/>
+<text x="183" y="178.0" fill="#c9d1d9" font-family="JetBrains Mono, monospace" font-size="12" text-anchor="end">game_state[3:0]</text>
+<polygon points="195.0,174.0 196.0,160.0 197.1,160.0 198.1,174.0 197.1,188.0 196.0,188.0" fill="#d2a8ff" fill-opacity="0.14" stroke="#d2a8ff" stroke-width="1.3"/>
+<polygon points="198.1,174.0 201.6,160.0 225.5,160.0 229.0,174.0 225.5,188.0 201.6,188.0" fill="#d2a8ff" fill-opacity="0.14" stroke="#d2a8ff" stroke-width="1.3"/>
+<polygon points="229.0,174.0 232.5,160.0 244.0,160.0 247.5,174.0 244.0,188.0 232.5,188.0" fill="#d2a8ff" fill-opacity="0.14" stroke="#d2a8ff" stroke-width="1.3"/>
+<polygon points="247.5,174.0 251.0,160.0 281.1,160.0 284.6,174.0 281.1,188.0 251.0,188.0" fill="#d2a8ff" fill-opacity="0.14" stroke="#d2a8ff" stroke-width="1.3"/>
+<polygon points="284.6,174.0 288.1,160.0 670.5,160.0 674.0,174.0 670.5,188.0 288.1,188.0" fill="#d2a8ff" fill-opacity="0.14" stroke="#d2a8ff" stroke-width="1.3"/>
+<text x="479.3" y="178.0" fill="#f0f6fc" font-family="JetBrains Mono, monospace" font-size="10.5" text-anchor="middle">3:MAP</text>
+<polygon points="674.0,174.0 677.5,160.0 1251.5,160.0 1255.0,174.0 1251.5,188.0 677.5,188.0" fill="#d2a8ff" fill-opacity="0.14" stroke="#d2a8ff" stroke-width="1.3"/>
+<text x="964.5" y="178.0" fill="#f0f6fc" font-family="JetBrains Mono, monospace" font-size="10.5" text-anchor="middle">7:BATTLE</text>
+<rect x="0" y="196" width="1280" height="44" fill="#11161d"/>
+<text x="183" y="222.0" fill="#c9d1d9" font-family="JetBrains Mono, monospace" font-size="12" text-anchor="end">pos_x[5:0]</text>
+<polygon points="195.0,218.0 196.0,204.0 197.1,204.0 198.1,218.0 197.1,232.0 196.0,232.0" fill="#58a6ff" fill-opacity="0.14" stroke="#58a6ff" stroke-width="1.3"/>
+<polygon points="198.1,218.0 201.6,204.0 305.8,204.0 309.3,218.0 305.8,232.0 201.6,232.0" fill="#58a6ff" fill-opacity="0.14" stroke="#58a6ff" stroke-width="1.3"/>
+<text x="253.7" y="222.0" fill="#f0f6fc" font-family="JetBrains Mono, monospace" font-size="10.5" text-anchor="middle">2</text>
+<polygon points="309.3,218.0 312.8,204.0 336.7,204.0 340.2,218.0 336.7,232.0 312.8,232.0" fill="#58a6ff" fill-opacity="0.14" stroke="#58a6ff" stroke-width="1.3"/>
+<text x="324.8" y="222.0" fill="#f0f6fc" font-family="JetBrains Mono, monospace" font-size="10.5" text-anchor="middle">3</text>
+<polygon points="340.2,218.0 343.7,204.0 367.7,204.0 371.2,218.0 367.7,232.0 343.7,232.0" fill="#58a6ff" fill-opacity="0.14" stroke="#58a6ff" stroke-width="1.3"/>
+<text x="355.7" y="222.0" fill="#f0f6fc" font-family="JetBrains Mono, monospace" font-size="10.5" text-anchor="middle">4</text>
+<polygon points="371.2,218.0 374.7,204.0 398.6,204.0 402.1,218.0 398.6,232.0 374.7,232.0" fill="#58a6ff" fill-opacity="0.14" stroke="#58a6ff" stroke-width="1.3"/>
+<text x="386.6" y="222.0" fill="#f0f6fc" font-family="JetBrains Mono, monospace" font-size="10.5" text-anchor="middle">5</text>
+<polygon points="402.1,218.0 405.6,204.0 429.5,204.0 433.0,218.0 429.5,232.0 405.6,232.0" fill="#58a6ff" fill-opacity="0.14" stroke="#58a6ff" stroke-width="1.3"/>
+<text x="417.5" y="222.0" fill="#f0f6fc" font-family="JetBrains Mono, monospace" font-size="10.5" text-anchor="middle">6</text>
+<polygon points="433.0,218.0 436.5,204.0 460.4,204.0 463.9,218.0 460.4,232.0 436.5,232.0" fill="#58a6ff" fill-opacity="0.14" stroke="#58a6ff" stroke-width="1.3"/>
+<text x="448.4" y="222.0" fill="#f0f6fc" font-family="JetBrains Mono, monospace" font-size="10.5" text-anchor="middle">7</text>
+<polygon points="463.9,218.0 467.4,204.0 1251.5,204.0 1255.0,218.0 1251.5,232.0 467.4,232.0" fill="#58a6ff" fill-opacity="0.14" stroke="#58a6ff" stroke-width="1.3"/>
+<text x="859.4" y="222.0" fill="#f0f6fc" font-family="JetBrains Mono, monospace" font-size="10.5" text-anchor="middle">8</text>
+<text x="183" y="266.0" fill="#c9d1d9" font-family="JetBrains Mono, monospace" font-size="12" text-anchor="end">b_state[4:0]</text>
+<polygon points="195.0,262.0 196.0,248.0 197.1,248.0 198.1,262.0 197.1,276.0 196.0,276.0" fill="#ffa657" fill-opacity="0.14" stroke="#ffa657" stroke-width="1.3"/>
+<polygon points="198.1,262.0 201.6,248.0 738.5,248.0 742.0,262.0 738.5,276.0 201.6,276.0" fill="#ffa657" fill-opacity="0.14" stroke="#ffa657" stroke-width="1.3"/>
+<text x="470.0" y="266.0" fill="#f0f6fc" font-family="JetBrains Mono, monospace" font-size="10.5" text-anchor="middle">0:MENU</text>
+<polygon points="742.0,262.0 745.5,248.0 948.6,248.0 952.1,262.0 948.6,276.0 745.5,276.0" fill="#ffa657" fill-opacity="0.14" stroke="#ffa657" stroke-width="1.3"/>
+<text x="847.1" y="266.0" fill="#f0f6fc" font-family="JetBrains Mono, monospace" font-size="10.5" text-anchor="middle">1:H_ROLL</text>
+<polygon points="952.1,262.0 954.2,248.0 956.3,248.0 958.3,262.0 956.3,276.0 954.2,276.0" fill="#ffa657" fill-opacity="0.14" stroke="#ffa657" stroke-width="1.3"/>
+<polygon points="958.3,262.0 960.4,248.0 962.4,248.0 964.5,262.0 962.4,276.0 960.4,276.0" fill="#ffa657" fill-opacity="0.14" stroke="#ffa657" stroke-width="1.3"/>
+<polygon points="964.5,262.0 966.6,248.0 968.6,248.0 970.7,262.0 968.6,276.0 966.6,276.0" fill="#ffa657" fill-opacity="0.14" stroke="#ffa657" stroke-width="1.3"/>
+<polygon points="970.7,262.0 974.2,248.0 1177.3,248.0 1180.8,262.0 1177.3,276.0 974.2,276.0" fill="#ffa657" fill-opacity="0.14" stroke="#ffa657" stroke-width="1.3"/>
+<text x="1075.8" y="266.0" fill="#f0f6fc" font-family="JetBrains Mono, monospace" font-size="10.5" text-anchor="middle">9:D_ROLL</text>
+<polygon points="1180.8,262.0 1182.9,248.0 1185.0,248.0 1187.0,262.0 1185.0,276.0 1182.9,276.0" fill="#ffa657" fill-opacity="0.14" stroke="#ffa657" stroke-width="1.3"/>
+<polygon points="1187.0,262.0 1189.1,248.0 1191.1,248.0 1193.2,262.0 1191.1,276.0 1189.1,276.0" fill="#ffa657" fill-opacity="0.14" stroke="#ffa657" stroke-width="1.3"/>
+<polygon points="1193.2,262.0 1196.7,248.0 1251.5,248.0 1255.0,262.0 1251.5,276.0 1196.7,276.0" fill="#ffa657" fill-opacity="0.14" stroke="#ffa657" stroke-width="1.3"/>
+<text x="1224.1" y="266.0" fill="#f0f6fc" font-family="JetBrains Mono, monospace" font-size="10.5" text-anchor="middle">0:MENU</text>
+<rect x="0" y="284" width="1280" height="44" fill="#11161d"/>
+<text x="183" y="310.0" fill="#c9d1d9" font-family="JetBrains Mono, monospace" font-size="12" text-anchor="end">rng_busy (32clk)</text>
+<rect x="463.9" y="292.0" width="197.8" height="28.0" fill="#f08a59" fill-opacity="0.22"/>
+<rect x="748.2" y="292.0" width="197.8" height="28.0" fill="#f08a59" fill-opacity="0.22"/>
+<rect x="976.9" y="292.0" width="197.8" height="28.0" fill="#f08a59" fill-opacity="0.22"/>
+<path d="M 195.0,320.0 L 198.1,320.0 L 198.1,320.0 L 463.9,320.0 L 463.9,292.0 L 661.6,292.0 L 661.6,320.0 L 748.2,320.0 L 748.2,292.0 L 946.0,292.0 L 946.0,320.0 L 976.9,320.0 L 976.9,292.0 L 1174.7,292.0 L 1174.7,320.0 L 1255.0,320.0" fill="none" stroke="#f08a59" stroke-width="1.8"/>
+<text x="183" y="354.0" fill="#c9d1d9" font-family="JetBrains Mono, monospace" font-size="12" text-anchor="end">hero_hp[7:0]</text>
+<polygon points="195.0,350.0 196.0,336.0 197.1,336.0 198.1,350.0 197.1,364.0 196.0,364.0" fill="#58a6ff" fill-opacity="0.14" stroke="#58a6ff" stroke-width="1.3"/>
+<polygon points="198.1,350.0 201.6,336.0 281.1,336.0 284.6,350.0 281.1,364.0 201.6,364.0" fill="#58a6ff" fill-opacity="0.14" stroke="#58a6ff" stroke-width="1.3"/>
+<text x="241.4" y="354.0" fill="#f0f6fc" font-family="JetBrains Mono, monospace" font-size="10.5" text-anchor="middle">0</text>
+<polygon points="284.6,350.0 288.1,336.0 1251.5,336.0 1255.0,350.0 1251.5,364.0 288.1,364.0" fill="#58a6ff" fill-opacity="0.14" stroke="#58a6ff" stroke-width="1.3"/>
+<text x="769.8" y="354.0" fill="#f0f6fc" font-family="JetBrains Mono, monospace" font-size="10.5" text-anchor="middle">156</text>
+<rect x="0" y="372" width="1280" height="44" fill="#11161d"/>
+<text x="183" y="398.0" fill="#c9d1d9" font-family="JetBrains Mono, monospace" font-size="12" text-anchor="end">enemy_hp[7:0]</text>
+<polygon points="195.0,394.0 196.0,380.0 197.1,380.0 198.1,394.0 197.1,408.0 196.0,408.0" fill="#58a6ff" fill-opacity="0.14" stroke="#58a6ff" stroke-width="1.3"/>
+<polygon points="198.1,394.0 201.6,380.0 670.5,380.0 674.0,394.0 670.5,408.0 201.6,408.0" fill="#58a6ff" fill-opacity="0.14" stroke="#58a6ff" stroke-width="1.3"/>
+<text x="436.0" y="398.0" fill="#f0f6fc" font-family="JetBrains Mono, monospace" font-size="10.5" text-anchor="middle">0</text>
+<polygon points="674.0,394.0 677.5,380.0 954.8,380.0 958.3,394.0 954.8,408.0 677.5,408.0" fill="#58a6ff" fill-opacity="0.14" stroke="#58a6ff" stroke-width="1.3"/>
+<text x="816.2" y="398.0" fill="#f0f6fc" font-family="JetBrains Mono, monospace" font-size="10.5" text-anchor="middle">95</text>
+<polygon points="958.3,394.0 961.8,380.0 1251.5,380.0 1255.0,394.0 1251.5,408.0 961.8,408.0" fill="#58a6ff" fill-opacity="0.14" stroke="#58a6ff" stroke-width="1.3"/>
+<text x="1106.7" y="398.0" fill="#f0f6fc" font-family="JetBrains Mono, monospace" font-size="10.5" text-anchor="middle">68</text>
+<text x="183" y="442.0" fill="#c9d1d9" font-family="JetBrains Mono, monospace" font-size="12" text-anchor="end">inv_hp_we</text>
+<path d="M 195.0,452.0 L 1255.0,452.0" fill="none" stroke="#79c0ff" stroke-width="1.8"/>
+<rect x="0" y="460" width="1280" height="44" fill="#11161d"/>
+<text x="183" y="486.0" fill="#c9d1d9" font-family="JetBrains Mono, monospace" font-size="12" text-anchor="end">event_code[6:0]</text>
+<polygon points="195.0,482.0 196.0,468.0 197.1,468.0 198.1,482.0 197.1,496.0 196.0,496.0" fill="#58a6ff" fill-opacity="0.14" stroke="#58a6ff" stroke-width="1.3"/>
+<polygon points="198.1,482.0 201.6,468.0 281.1,468.0 284.6,482.0 281.1,496.0 201.6,496.0" fill="#58a6ff" fill-opacity="0.14" stroke="#58a6ff" stroke-width="1.3"/>
+<text x="241.4" y="486.0" fill="#f0f6fc" font-family="JetBrains Mono, monospace" font-size="10.5" text-anchor="middle">0</text>
+<polygon points="284.6,482.0 288.1,468.0 318.2,468.0 321.7,482.0 318.2,496.0 288.1,496.0" fill="#58a6ff" fill-opacity="0.14" stroke="#58a6ff" stroke-width="1.3"/>
+<text x="303.2" y="486.0" fill="#f0f6fc" font-family="JetBrains Mono, monospace" font-size="10.5" text-anchor="middle">0x01</text>
+<polygon points="321.7,482.0 325.2,468.0 670.5,468.0 674.0,482.0 670.5,496.0 325.2,496.0" fill="#58a6ff" fill-opacity="0.14" stroke="#58a6ff" stroke-width="1.3"/>
+<text x="497.9" y="486.0" fill="#f0f6fc" font-family="JetBrains Mono, monospace" font-size="10.5" text-anchor="middle">0x11</text>
+<polygon points="674.0,482.0 677.5,468.0 954.8,468.0 958.3,482.0 954.8,496.0 677.5,496.0" fill="#58a6ff" fill-opacity="0.14" stroke="#58a6ff" stroke-width="1.3"/>
+<text x="816.2" y="486.0" fill="#f0f6fc" font-family="JetBrains Mono, monospace" font-size="10.5" text-anchor="middle">0x0E</text>
+<polygon points="958.3,482.0 961.8,468.0 1177.3,468.0 1180.8,482.0 1177.3,496.0 961.8,496.0" fill="#58a6ff" fill-opacity="0.14" stroke="#58a6ff" stroke-width="1.3"/>
+<text x="1069.6" y="486.0" fill="#f0f6fc" font-family="JetBrains Mono, monospace" font-size="10.5" text-anchor="middle">0x27</text>
+<polygon points="1180.8,482.0 1184.3,468.0 1251.5,468.0 1255.0,482.0 1251.5,496.0 1184.3,496.0" fill="#58a6ff" fill-opacity="0.14" stroke="#58a6ff" stroke-width="1.3"/>
+<text x="1217.9" y="486.0" fill="#f0f6fc" font-family="JetBrains Mono, monospace" font-size="10.5" text-anchor="middle">0x34</text>
+<rect x="0" y="534" width="1280" height="26" fill="#161b22"/>
+<text x="18" y="551" fill="#8b949e" font-family="JetBrains Mono, monospace" font-size="11">Generated directly from real Icarus Verilog VCD trace (sim/funger_architecture.vcd): Hero Select → Walk to Chest &amp; Battle → 32-clk LFSR Bursts (rng_busy) → Combat Turn</text>
+</svg>

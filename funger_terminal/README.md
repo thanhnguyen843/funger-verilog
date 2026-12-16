@@ -1,13 +1,13 @@
 # Funger Terminal (100% Pure Verilog Solo Explorer Edition)
 
-A complete **Turn-Based Tactical Roguelike Dungeon Crawler** implemented in **synthesizable Verilog HDL** (`src/*.v` — **27** modules + `battle_defs.vh`) and played interactively via Icarus Verilog ([`tb/tb_play.v`](tb/tb_play.v) + `vvp`), featuring 24-bit TrueColor ANSI graphics rendered directly from hardware sprite ROMs with **zero Python at runtime**.
+A complete **Turn-Based Tactical Roguelike Dungeon Crawler** implemented in **synthesizable Verilog HDL** (`src/*.v` — **34** modules + `battle_defs.vh`) and played interactively via Icarus Verilog ([`tb/tb_play.v`](tb/tb_play.v) pure I/O shell + `sim/terminal_ui_tasks.vh` + `vvp`), featuring 24-bit TrueColor ANSI graphics rendered directly from hardware sprite ROMs with **zero Python at runtime**.
 
 ---
 
 ## 1. Core System Architecture (100% Pure Verilog)
 
-### 1.1 Onboarding FSM & Dual Difficulty Modes (`character_rom.v`, `terminal_ui.v`, `tb_play.v`)
-The onboarding FSM (`onboard_state`) cycles cleanly between **Title <-> Difficulty <-> Solo Hero Select** using `W/S` (`↑/↓`), `1..8`, `Enter`/`Space`, `Esc`/`Backspace` (`x`/`b`) Back navigation, and `Q` Quit:
+### 1.1 Onboarding FSM & Dual Difficulty Modes (`battle_top.v`, `character_rom.v`, `sim/terminal_ui_tasks.vh`)
+The onboarding FSM (`game_state` in `battle_top.v`) cycles cleanly between **Title <-> Difficulty <-> Solo Hero Select** using `W/S` (`↑/↓`), `1..8`, `Enter`/`Space`, `Esc`/`Backspace` (`x`/`b`) Back navigation, and `Q` Quit:
 
 1. **Mode 1 — "Fear & Hunger" (Normal Mode):**
    - **Empowered Explorer Stats:** Explorer **ATK and DEF are boosted by 1.5x** (`base + (base >> 1)`) and **Max HP increases by +25%** (`base_hp + (base_hp >> 2)`).
@@ -24,7 +24,7 @@ Using the Dual Split-Box **Solo Hero Selector** (`render_solo_select_screen`), p
 | `1` | **Cahara** | Mercenary Rogue | `Twin Daggers`, `Poison Dart`, `Steal Item`, `Smoke Bomb` | `10`-slot bag (`2x` starter stock), `+25%` food/herb heal, `100%` Trap Disarm & `100%` Flee |
 | `2` | **D'arce** | Holy Paladin | `Defense Stance`, `Healing Prayer`, `Holy Smite`, `Knight Charge` | Iron Armor (`-37.5%` physical damage taken); `0%` Toxicity Healing Prayer |
 | `3` | **Enki** | Dark Occultist | `Black Orb`, `Ritual Dagger`, `Blood Sacrifice`, `Hexen Bind` | `130` Max Mind, `+5 Mind/turn`, dispels Hexen Seals (`0` dmg), `+25%` physical fragility |
-| `4` | **Ragnvaldr** | Outlander Berserker | `War Axe`, `Spirit Totem`, `Feral Roar`, `Devour Flesh` | `150%` MaxTox tolerance, Bloodlust (`+50% ATK` below `35%` HP), Meat heals `+40 HP` (Bread `-20 Hng`) |
+| `4` | **Ragnvaldr** | Outlander Berserker | `War Axe`, `Spirit Totem`, `Feral Roar`, `Devour Flesh` | `150%` MaxTox tolerance, Bloodlust (`+50% ATK` at or below `1/3` Max HP), Meat heals `+40 HP` (Bread `-20 Hng`) |
 | `5` | **Le'garde** | Tactician Commander | `Fencing Thrust`, `Legion Light`, `Tactical Focus`, `War Cry` | Disarms Spring-Needle Chest traps (`0` dmg); Alchemical Vial grants `+50% ATK` Rush (`3` turns) |
 | `6` | **Moonless** | Ancient Direhound | `Feral Bite`, `Moon Howl`, `Shadow Pounce`, `Scent Danger` | `30%` base Dodge, `0%` Herb Toxicity gain, Meat `+40 HP`, slips through `=` Crawlspaces |
 | `7` | **The Girl** | Innocent Ward | `Nimble Dodge`, `Loving Embrace`, `Pure Light`, `Distract Foe` | `35%` base Dodge, Dread Aura immune, `-10% Tox/turn` auto-detox, slips through `=` Crawlspaces |
@@ -52,89 +52,101 @@ Using the Dual Split-Box **Solo Hero Selector** (`render_solo_select_screen`), p
 8. `[8]` **[ CLOSE POUCH ]** (or `[I]` / `[Esc]` / `[B]` / `[Q]`).
 
 ### 1.5 Pokémon-Style Solo Combat Arena & Tri-State Monster Morphology
-- **36 Monsters & Tri-State Shader (`monster_rom.v`, `monster.v`, `fantasy_creatures.v`, `monster_state_model.v`):** `NORMAL` (`2'b00`, full-color upright), `INJURED` (`2'b01`, Technical Amber `#FFAA28` crouched posture & fracture joints), and `DEAD` (`2'b10`, Ash Gray `#6E7378` decapitated/neutralized). Includes Grave Spider (`ID 10`) horizontal orientation handling and 8 Elite horrors (`+20%` stats).
+- **36 Monsters & Tri-State Shader (`monster_rom.v`, `monster.v`, `fantasy_creatures.v`, `monster_state_model.v`):** `NORMAL` (`2'b00`, full-color upright), `INJURED` (`2'b01`, Technical Amber `#FFAA28` crouched posture & fracture joints), and `DEAD` (`2'b10`, Ash Gray `#6E7378` decapitated/neutralized). Includes Grave Spider (`ID 10`) horizontal orientation handling and 9 Elite horrors (`+20%` stats).
 - **Clean 5-Option Hierarchical Menu (`▶` Cursor, Zero Yellow Glare):**
-  - `ATTACK` -> `HEAD` (`30%` / `100%` crawling instant decapitate), `TORSO` (`95%`), `RIGHT ARM` (`80%` disarm), `LEFT ARM` (`80%` guard break), `LEGS` (`85%` crawling -> `100%` Head Hit & `100%` Flee), `BACK`.
-  - `GUARD` (`-70%` incoming DMG; `Nas'hrah` refuses).
-  - `SKILL` (`4` unique hero skills + `BACK`).
-  - `ITEM` (opens Survival Pouch; spends turn only when an item is used).
-  - `FLEE` (`100%` for Cahara or crawling enemies; `hw_stance_flee_pct` otherwise).
-- **Hardware Coprocessors (`battle_top.v`, `battle_fsm.v`, `damage_alu.v`, `rng_unit.v`, `tactical_stance_unit.v`, `sanity_meter_unit.v`):** Single-cycle combinational `damage_alu.v`, 32-bit Galois LFSR (`rng_unit.v`, 0 `$random`), `[Z]` mid-combat 4-stance toggle (`BALANCED`, `BERSERK`, `IRON GUARD`, `AGILE`), synchronous Mind/Hunger/Panic/Starvation pulses, and Coin Flip of Fate lethal-cleave parry.
+  - `ATTACK` -> `HEAD` (`25%` / `100%` crawling instant decapitate), `TORSO` (`95%`), `RIGHT ARM` (`80%` disarm), `LEFT ARM` (`80%` guard break once), `LEGS` (`85%` crawling -> `100%` Head Hit & `100%` Flee), `BACK`.
+  - `GUARD` (`-75%` incoming DMG via `>> 2`; non-stacking on disarmed foes; `Nas'hrah` refuses).
+  - `SKILL` (`4` unique hero skills via `skill_unit.v` + `BACK`).
+  - `ITEM` (opens Survival Pouch via `item_unit.v`; spends turn only when an item is used).
+  - `FLEE` (`100%` for Cahara or crawling enemies; stance-scaled otherwise; failed flee applies `(HP * 77) >> 8` 30% penalty).
+- **Hardware Coprocessors (`battle_top.v`, `battle_fsm.v`, `damage_alu.v`, `combat_resolver.v`, `rng_unit.v`, `encounter_unit.v`, `loot_unit.v`, `tactical_stance_unit.v`, `sanity_meter_unit.v`):** Single-cycle combinational `damage_alu.v` + `combat_resolver.v`, 32-bit Galois LFSR with built-in 32-clock hardware burst (`rng_unit.v`, 0 `$random`), `[Z]` mid-combat 4-stance toggle (`BALANCED`, `BERSERK`, `IRON GUARD`, `AGILE`), synchronous solo Mind/Hunger/Panic/Starvation coprocessor, deterministic 3-key Pity (`loot_unit.v`), and Coin Flip of Fate lethal-cleave parry.
 
 ---
 
-## 2. Directory Layout (`27` RTL/ROM Modules + `19` Testbenches)
+## 2. Directory Layout (`34` RTL/ROM Modules + `29` Testbenches + `tb/legacy/`)
 
 ```text
 funger_terminal/
-├── src/                                    # 27 Synthesizable Verilog Modules + battle_defs.vh
-│   ├── battle_defs.vh                      # Shared constants, opcodes, item IDs & map tiles
-│   ├── battle_top.v / battle_fsm.v         # Top-level hardware coordinator & state machine
-│   ├── damage_alu.v / rng_unit.v           # Combinational combat ALU & 32-bit Galois LFSR
-│   ├── collision_unit.v / inventory_ram.v  # Maze wall/tile detector & party/supply RAM
+├── src/                                    # 34 Verilog RTL/ROM Modules + battle_defs.vh
+│   ├── battle_defs.vh                      # Shared state codes (GS_* / B_*), opcodes, items, tiles & obstacles
+│   ├── battle_top.v / battle_fsm.v         # Solo top-level SoC & 21-state combat sequencer
+│   ├── damage_alu.v / combat_resolver.v    # Combinational combat ALU & dual-ALU solo resolver
+│   ├── rng_unit.v                          # 32-bit Galois LFSR with 32-clock burst (roll_req/busy/valid)
+│   ├── map_rom.v / collision_unit.v        # Narrow-port 36x20 map+obstacle ROM & shift-add collision unit
+│   ├── encounter_unit.v / loot_unit.v      # Boss/roaming encounter selector & loot+pity unit (key cap 3)
+│   ├── enemy_unit.v / hero_status_unit.v   # Enemy limb registers & hero tox/bleed/buff registers
+│   ├── skill_unit.v / item_unit.v / chest_unit.v
+│   ├── inventory_ram.v                     # Synchronous solo HP + 7-item RAM (key cap 3)
 │   ├── tactical_stance_unit.v              # 4-Stance multiplier coprocessor ([Z])
-│   ├── sanity_meter_unit.v                 # Mind / hunger / panic / starvation coprocessor
-│   ├── map_rom.v / character_rom.v / monster_rom.v
-│   ├── monster_state_model.v               # Tri-state posture & Amber/Ash color morphology
+│   ├── sanity_meter_unit.v                 # Single-source Mind / hunger / panic / starvation coprocessor
+│   ├── character_rom.v / monster_rom.v / monster_state_model.v
 │   ├── sprite_rom.v / chest_sprite_rom.v / key_sprite_rom.v / sprite_router.v
 │   ├── funger_cahara_rom.v / funger_darce_rom.v / funger_enki_rom.v / funger_ragnvaldr_rom.v
 │   ├── funger_legarde_rom.v / funger_moonless_rom.v / funger_thegirl_rom.v / funger_nashrah_rom.v
-│   ├── monster.v / fantasy_creatures.v
-│   └── terminal_ui.v                       # 24-bit TrueColor ANSI renderer (simulation display)
-├── tb/                                     # 19 Pure Verilog Verification & Gallery Testbenches
-│   ├── tb_play.v                           # Main interactive Solo Explorer simulation
-│   ├── tb_full_map_victory.v               # battle_top.v full-map 3-key campaign TB
-│   ├── tb_battle_top.v / tb_dual_mode_top.v / tb_battle_auto.v / tb_game_check.v
-│   ├── tb_damage_alu.v / tb_golden_trace.v / tb_fsm_fuzzer.v
-│   ├── tb_deep_logic_suite.v / tb_adversarial_chaos.v / tb_waveform_trace.v
-│   └── tb_show_characters.v / tb_show_monsters.v / tb_show_monster_states.v / tb_show_events.v / tb_show_models.v / tb_showcase_all.v / tb_show_victory_lose.v
+│   └── monster.v / fantasy_creatures.v
+├── sim/
+│   ├── terminal_ui_tasks.vh                # 24-bit TrueColor ANSI renderer include (moved out of src/)
+│   ├── solo_rtl_defs.vh / battle_top_harness.vh
+│   └── tour_moves.txt / golden_solo_run{1,2,3}.{in,log} / diff_golden.py
+├── tb/                                     # 29 Pure Verilog Solo Unit, System & Gallery TBs (+ legacy/)
+│   ├── tb_play.v                           # Pure I/O shell instantiating only battle_top
+│   ├── tb_rng_unit.v / tb_map_collision.v / tb_encounter_unit.v / tb_loot_unit.v
+│   ├── tb_damage_alu.v / tb_combat_resolver.v / tb_enemy_unit.v / tb_hero_status_unit.v
+│   ├── tb_sanity_meter_unit.v / tb_skill_unit.v / tb_character_rom.v / tb_inventory_ram.v / tb_item_unit.v / tb_chest_unit.v
+│   ├── tb_full_map_victory.v / tb_dual_mode_top.v / tb_fsm_fuzzer.v / tb_deep_logic_suite.v / tb_adversarial_chaos.v
+│   ├── tb_golden_trace.v / tb_golden_replay.v / tb_waveform_trace.v
+│   ├── tb_show_characters.v / tb_show_monsters.v / tb_show_monster_states.v / tb_show_events.v / tb_show_models.v / tb_show_victory_lose.v
+│   └── legacy/                             # Archived v1 squad testbenches (not in CI)
 └── *.py                                    # Strictly offline verification, audit & benchmark scripts
 ```
 
-*(Note: All remaining `.py` files inside `funger_terminal/` — `run_comprehensive_verification.py`, `local_test_matrix.py`, `test_matrix.py`, `audit_*.py`, and CI audit helper catalogs — are strictly offline verification tools and are never invoked by [`PLAY_GAME.bat`](../PLAY_GAME.bat).)*
+*(Note: All `.py` files inside `funger_terminal/` — `run_comprehensive_verification.py`, `test_matrix.py`, `audit_*.py`, and CI audit helper catalogs — are strictly offline verification tools and are never invoked by [`PLAY_GAME.bat`](../PLAY_GAME.bat).)*
 
 ---
 
 ## 3. Running & Inspecting the Pure Verilog Project
 
 ### 3.1 Launch Playable Solo Explorer Simulation (Zero Python Required)
-From the repository root (sole `.bat` launcher — configures `cols=100 lines=46`, compiles with `iverilog -Wall -g2012`, and runs `vvp sim/funger_play.out` via an inline PowerShell raw-key & atomic `\033[H...\033[K\033[J` frame blitter with `<= 44` rows and `0` mid-game `\x1b[2J` flashes):
+From the repository root (sole `.bat` launcher — configures `cols=100 lines=46`, compiles with `iverilog -Wall -g2012 -I src -I sim`, and runs `vvp sim/funger_play.out` via an inline PowerShell raw-key & atomic `\033[H...\033[K\033[J` frame blitter with `<= 44` rows and `0` mid-game `\x1b[2J` flashes):
 ```bat
 PLAY_GAME.bat
 ```
 Or manually inside `funger_terminal/`:
 ```bash
 mkdir -p sim
-iverilog -Wall -g2012 -I src -o sim/funger_play.out tb/tb_play.v src/*.v
+iverilog -Wall -g2012 -I src -I sim -o sim/funger_play.out tb/tb_play.v src/*.v
 vvp sim/funger_play.out
 ```
 
 ### 3.2 Run Hardware Testbenches & Gallery Viewers
 ```bash
-# Functional & Integration TBs (inside funger_terminal/)
-iverilog -Wall -g2012 -I src -o sim/tb_damage_alu.out tb/tb_damage_alu.v src/damage_alu.v && vvp sim/tb_damage_alu.out
-iverilog -Wall -g2012 -I src -o sim/tb_game_check.out tb/tb_game_check.v src/*.v && vvp sim/tb_game_check.out
-iverilog -Wall -g2012 -I src -o sim/tb_battle_auto.out tb/tb_battle_auto.v src/*.v && vvp sim/tb_battle_auto.out
-iverilog -Wall -g2012 -I src -o sim/tb_dual_mode_top.out tb/tb_dual_mode_top.v src/*.v && vvp sim/tb_dual_mode_top.out
+# Unit & System Integration TBs (inside funger_terminal/)
+iverilog -Wall -g2012 -I src -I sim -o sim/tb_rng_unit.out tb/tb_rng_unit.v src/rng_unit.v && vvp sim/tb_rng_unit.out
+iverilog -Wall -g2012 -I src -I sim -o sim/tb_map_collision.out tb/tb_map_collision.v src/map_rom.v src/collision_unit.v && vvp sim/tb_map_collision.out
+iverilog -Wall -g2012 -I src -I sim -o sim/tb_encounter_unit.out tb/tb_encounter_unit.v src/encounter_unit.v && vvp sim/tb_encounter_unit.out
+iverilog -Wall -g2012 -I src -I sim -o sim/tb_loot_unit.out tb/tb_loot_unit.v src/loot_unit.v && vvp sim/tb_loot_unit.out
+iverilog -Wall -g2012 -I src -I sim -o sim/tb_damage_alu.out tb/tb_damage_alu.v src/damage_alu.v && vvp sim/tb_damage_alu.out
+iverilog -Wall -g2012 -I src -I sim -o sim/tb_full_map_victory.out tb/tb_full_map_victory.v src/*.v && vvp -n sim/tb_full_map_victory.out
+iverilog -Wall -g2012 -I src -I sim -o sim/tb_dual_mode_top.out tb/tb_dual_mode_top.v src/*.v && vvp -n sim/tb_dual_mode_top.out
 
 # TrueColor ANSI Hardware ROM Galleries (36 monsters tri-state, heroes, items)
-iverilog -Wall -g2012 -I src -o sim/tb_show_monster_states.out tb/tb_show_monster_states.v src/*.v && vvp sim/tb_show_monster_states.out
-iverilog -Wall -g2012 -I src -o sim/tb_show_models.out tb/tb_show_models.v src/*.v && vvp sim/tb_show_models.out
+iverilog -Wall -g2012 -I src -I sim -o sim/tb_show_monster_states.out tb/tb_show_monster_states.v src/*.v && vvp sim/tb_show_monster_states.out
+iverilog -Wall -g2012 -I src -I sim -o sim/tb_show_models.out tb/tb_show_models.v src/*.v && vvp sim/tb_show_models.out
 
 # Waveform Trace (.vcd) for GTKWave
-iverilog -Wall -g2012 -I src -o sim/tb_waveform_trace.out tb/tb_waveform_trace.v src/*.v && vvp sim/tb_waveform_trace.out
+iverilog -Wall -g2012 -I src -I sim -o sim/tb_waveform_trace.out tb/tb_waveform_trace.v src/*.v && vvp sim/tb_waveform_trace.out
 ```
 
 ### 3.3 Offline Python Verification & Audit Suites
 ```bash
-# From repository root (retro_game_verilog/)
-python funger_terminal/run_comprehensive_verification.py   # 7-Stage Master Verification Suite
-python funger_terminal/audit_hardware_linter.py            # Static RTL synthesizability & -Wall lint audit
-python funger_terminal/audit_string_overflow.py            # ROM string width & ANSI escape integrity guard
+# From repository root
+python3 funger_terminal/run_comprehensive_verification.py  # 7-Gate Master Verification Suite (incl. 14 Solo Unit TBs)
+python3 funger_terminal/audit_hardware_linter.py           # Static RTL synthesizability (all src/*.v & tb/*.v) & -Wall lint audit
+python3 funger_terminal/audit_string_overflow.py           # ROM string width & ANSI escape integrity guard
+python3 funger_terminal/audit_rng_pity.py                  # 100,000-roll 32-step burst LFSR (|r1| < 0.05) & Solo Pity proof
 
 # From funger_terminal/
-python local_test_matrix.py                                # 26 Solo Explorer & RTL E2E test suites
-python test_matrix.py                                      # 7 fast Solo & RTL CI integration suites
-python audit_visual_screen_inspector.py                    # 108/108 visual checks (36 monsters x 3 states)
-python audit_5000_deep_adversarial_matrix.py               # 5,000/5,000 combinatorial & adversarial matrix
+python3 test_matrix.py                                     # 7 Solo & RTL CI integration suites (incl. Member 4 unit TBs)
+python3 audit_visual_screen_inspector.py                   # 108/108 visual checks (36 monsters x 3 states)
+python3 audit_5000_deep_adversarial_matrix.py              # 5,000/5,000 combinatorial & adversarial matrix
 ```

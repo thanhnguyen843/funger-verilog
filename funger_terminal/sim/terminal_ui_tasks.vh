@@ -1,5 +1,5 @@
 // ============================================================================
-// Pokemon Lite: Terror & Starvation - Terminal UI (terminal_ui.v)
+// Fear & Hunger: Terminal Labyrinth - Solo Explorer Terminal UI Tasks (sim/terminal_ui_tasks.vh)
 // 100% ENGLISH HIGH-CONTRAST RETRO ANSI GRAPHICS:
 //   1. Redesigned Map:
 //      - Walls: Green colored blocks with no text (\033[42m  \033[0m)
@@ -15,14 +15,395 @@
 //   4. All notifications cleanly boxed with high-contrast backgrounds
 // ============================================================================
 
-`timescale 1ns / 1ps
-`include "battle_defs.vh"
+// Included inside testbench module (no module/endmodule wrapper, §6.1)
+// All ROM and sprite lookups use explicit hardware ports (zero hierarchical calls, §6.2)
 
-module terminal_ui;
+    reg  [5:0]        ui_map_x;
+    reg  [4:0]        ui_map_y;
+    wire [2:0]        ui_map_tile;
+    wire [2:0]        ui_map_obs;
+    map_rom u_ui_map (
+        .in_x        (ui_map_x),
+        .in_y        (ui_map_y),
+        .out_tile    (ui_map_tile),
+        .out_obstacle(ui_map_obs)
+    );
 
-    map_rom       u_map(.in_x(32'sd0), .in_y(32'sd0), .out_tile());
-    monster_rom   u_mon_db(.monster_id(6'd1), .is_elite(1'b0), .base_hp(), .base_atk(), .base_def(), .spawn_weight(), .is_default_elite());
-    character_rom u_char_db(.char_id(4'd1), .is_hard_mode(1'b0), .char_hp(), .char_atk(), .char_def(), .char_name(), .char_class());
+    reg  [3:0]   ui_char_id;
+    reg          ui_char_hard;
+    wire [7:0]   ui_char_hp, ui_char_atk, ui_char_def;
+    wire [6:0]   ui_char_dodge;
+    wire [7:0]   ui_char_max_tox, ui_char_max_mind;
+    wire [3:0]   ui_char_bag_cap;
+    character_rom u_ui_char_db (
+        .char_id     (ui_char_id),
+        .is_hard_mode(ui_char_hard),
+        .char_hp     (ui_char_hp),
+        .char_atk    (ui_char_atk),
+        .char_def    (ui_char_def),
+        .char_dodge  (ui_char_dodge),
+        .char_max_tox(ui_char_max_tox),
+        .char_bag_cap(ui_char_bag_cap),
+        .char_max_mind(ui_char_max_mind)
+    );
+
+    reg  [3:0]  ui_sr_hero_id;
+    reg  [5:0]  ui_sr_hero_rt, ui_sr_hero_rb, ui_sr_hero_col;
+    reg         ui_sr_hero_flip;
+    wire [5:0]  ui_sr_hero_w, ui_sr_hero_h;
+    wire        ui_sr_hero_tt, ui_sr_hero_tb;
+    wire [23:0] ui_sr_hero_rgbt, ui_sr_hero_rgbb;
+
+    reg  [5:0]  ui_sr_mon_id;
+    reg  [5:0]  ui_sr_mon_rt, ui_sr_mon_rb, ui_sr_mon_col;
+    wire [5:0]  ui_sr_mon_w, ui_sr_mon_h;
+    wire        ui_sr_mon_tt, ui_sr_mon_tb;
+    wire [23:0] ui_sr_mon_rgbt, ui_sr_mon_rgbb;
+
+    sprite_router u_ui_router (
+        .hero_id     (ui_sr_hero_id),
+        .hero_row_t  (ui_sr_hero_rt),
+        .hero_row_b  (ui_sr_hero_rb),
+        .hero_col    (ui_sr_hero_col),
+        .hero_flip_h (ui_sr_hero_flip),
+        .hero_w      (ui_sr_hero_w),
+        .hero_h      (ui_sr_hero_h),
+        .hero_trans_t(ui_sr_hero_tt),
+        .hero_rgb_t  (ui_sr_hero_rgbt),
+        .hero_trans_b(ui_sr_hero_tb),
+        .hero_rgb_b  (ui_sr_hero_rgbb),
+        .mon_id      (ui_sr_mon_id),
+        .mon_row_t   (ui_sr_mon_rt),
+        .mon_row_b   (ui_sr_mon_rb),
+        .mon_col     (ui_sr_mon_col),
+        .mon_w       (ui_sr_mon_w),
+        .mon_h       (ui_sr_mon_h),
+        .mon_trans_t (ui_sr_mon_tt),
+        .mon_rgb_t   (ui_sr_mon_rgbt),
+        .mon_trans_b (ui_sr_mon_tb),
+        .mon_rgb_b   (ui_sr_mon_rgbb)
+    );
+
+    reg  [5:0]  ui_mon_id;
+    reg         ui_mon_elite;
+    wire [7:0]  ui_mon_hp, ui_mon_atk, ui_mon_def, ui_mon_weight;
+    wire        ui_mon_def_elite;
+    wire [1:0]  ui_mon_arch;
+    monster_rom u_ui_mon_db (
+        .monster_id      (ui_mon_id),
+        .is_elite        (ui_mon_elite),
+        .base_hp         (ui_mon_hp),
+        .base_atk        (ui_mon_atk),
+        .base_def        (ui_mon_def),
+        .spawn_weight    (ui_mon_weight),
+        .is_default_elite(ui_mon_def_elite),
+        .archetype       (ui_mon_arch)
+    );
+
+    task ui_lookup_monster;
+        input  [5:0] mid;
+        input        elite;
+        output [7:0] hp_o, atk_o, def_o, wt_o;
+        output       is_el_o;
+        begin
+            ui_mon_id    = mid;
+            ui_mon_elite = elite;
+            #1;
+            if ((elite || ui_mon_def_elite) && mid != 6'd23) begin
+                ui_mon_elite = 1'b1;
+                #1;
+                is_el_o = 1'b1;
+            end else begin
+                is_el_o = ui_mon_def_elite;
+            end
+            hp_o  = ui_mon_hp;
+            atk_o = ui_mon_atk;
+            def_o = ui_mon_def;
+            wt_o  = ui_mon_weight;
+        end
+    endtask
+
+    task ui_lookup_tile;
+        input  signed [31:0] x;
+        input  signed [31:0] y;
+        output [2:0]         tile_out;
+        begin
+            ui_map_x = x[5:0];
+            ui_map_y = y[4:0];
+            #1;
+            tile_out = ui_map_tile;
+        end
+    endtask
+
+    // Hero name / class text table (moved out of src/character_rom.v per §4.6)
+    task hero_class_text;
+        input  [3:0]   cid;
+        output [255:0] nm_o, cl_o;
+        begin
+            case (cid)
+                4'd1: begin nm_o = "Cahara"; cl_o = "Mercenary (Swift Rogue)"; end
+                4'd2: begin nm_o = "D'arce"; cl_o = "Holy Knight (Guardian)"; end
+                4'd3: begin nm_o = "Enki"; cl_o = "Dark Priest (Occult Mage)"; end
+                4'd4: begin nm_o = "Ragnvaldr"; cl_o = "Outlander (Berserker)"; end
+                4'd5: begin nm_o = "Le'garde"; cl_o = "Commander (Tactician)"; end
+                4'd6: begin nm_o = "Moonless"; cl_o = "Direhound (Swift Beast)"; end
+                4'd7: begin nm_o = "The Girl"; cl_o = "Innocent Ward (Nimble)"; end
+                4'd8: begin nm_o = "Nas'hrah"; cl_o = "Doom Wizard (Arch-Mage)"; end
+                default: begin nm_o = "Explorer"; cl_o = "Novice Wanderer"; end
+            endcase
+        end
+    endtask
+
+    task ui_lookup_character;
+        input  [3:0]   cid;
+        input          hard_m;
+        output [7:0]   hp_o, atk_o, def_o;
+        output [255:0] nm_o, cl_o;
+        begin
+            ui_char_id   = cid;
+            ui_char_hard = hard_m;
+            #1;
+            hp_o  = ui_char_hp;
+            atk_o = ui_char_atk;
+            def_o = ui_char_def;
+            hero_class_text(cid, nm_o, cl_o);
+        end
+    endtask
+
+    task ui_get_funger_dim;
+        input  [3:0] cid;
+        output [5:0] w, h;
+        begin
+            ui_sr_hero_id = cid;
+            #1;
+            w = ui_sr_hero_w;
+            h = ui_sr_hero_h;
+        end
+    endtask
+
+    task ui_sample_funger_pixel;
+        input  [3:0]  cid;
+        input  [5:0]  r_t, r_b, col;
+        input         flip_h;
+        output        t_t; output [23:0] rgb_t;
+        output        t_b; output [23:0] rgb_b;
+        begin
+            ui_sr_hero_id   = cid;
+            ui_sr_hero_rt   = r_t;
+            ui_sr_hero_rb   = r_b;
+            ui_sr_hero_col  = col;
+            ui_sr_hero_flip = flip_h;
+            #1;
+            t_t   = ui_sr_hero_tt;
+            rgb_t = ui_sr_hero_rgbt;
+            t_b   = ui_sr_hero_tb;
+            rgb_b = ui_sr_hero_rgbb;
+        end
+    endtask
+
+    task ui_get_monster_dim;
+        input  [5:0] mid;
+        output [5:0] w, h;
+        begin
+            ui_sr_mon_id  = mid;
+            ui_sr_mon_rt  = 6'd0;
+            ui_sr_mon_rb  = 6'd0;
+            ui_sr_mon_col = 6'd0;
+            #1;
+            w = ui_sr_mon_w;
+            h = ui_sr_mon_h;
+        end
+    endtask
+
+    task ui_sample_monster_pixel;
+        input  [5:0]  mid;
+        input  [5:0]  r_t, r_b, col;
+        output        t_t; output [23:0] rgb_t;
+        output        t_b; output [23:0] rgb_b;
+        begin
+            ui_sr_mon_id  = mid;
+            ui_sr_mon_rt  = r_t;
+            ui_sr_mon_rb  = r_b;
+            ui_sr_mon_col = col;
+            #1;
+            t_t   = ui_sr_mon_tt;
+            rgb_t = ui_sr_mon_rgbt;
+            t_b   = ui_sr_mon_tb;
+            rgb_b = ui_sr_mon_rgbb;
+        end
+    endtask
+
+    // Local monster text tables (moved out of src/monster_rom.v per §6.2)
+    task monster_text;
+        input  [5:0]   id;
+        output [255:0] m_name;
+        output [143:0] m_type;
+        begin
+            case (id)
+                6'd1:  begin m_name = "Mage Ghost                      "; m_type = "Ghost / Occult    "; end
+                6'd2:  begin m_name = "Classic Ghost                   "; m_type = "Spectral Undead   "; end
+                6'd3:  begin m_name = "Maw Slime                       "; m_type = "Abyss Slime       "; end
+                6'd4:  begin m_name = "Brachio Titan                   "; m_type = "Colossal Beast    "; end
+                6'd5:  begin m_name = "Antler Totem                    "; m_type = "Forest Totem      "; end
+                6'd6:  begin m_name = "Kraken Octopus                  "; m_type = "Abyssal Cephalopod"; end
+                6'd7:  begin m_name = "Beholder Eye                    "; m_type = "Aberration Eye    "; end
+                6'd8:  begin m_name = "Shadow Swordsman                "; m_type = "Dark Blade        "; end
+                6'd9:  begin m_name = "Giant Snail                     "; m_type = "Armored Shell     "; end
+                6'd10: begin m_name = "Grave Spider                    "; m_type = "Venom Arachnid    "; end
+                6'd11: begin m_name = "Dungeon Ant                     "; m_type = "Swarm Insect      "; end
+                6'd12: begin m_name = "Battle Llama                    "; m_type = "Mystic Quadruped  "; end
+                6'd13: begin m_name = "Shadow Hound                    "; m_type = "Shadow Beast      "; end
+                6'd14: begin m_name = "Forest Stag                     "; m_type = "Woodland Spirit   "; end
+                6'd15: begin m_name = "Cave Gnome                      "; m_type = "Subterranean Dwarf"; end
+                6'd16: begin m_name = "Mini Knight                     "; m_type = "Steel Armored     "; end
+                6'd17: begin m_name = "Little Drake                    "; m_type = "Draconic Hatchling"; end
+                6'd18: begin m_name = "Shadow Slug                     "; m_type = "Ooze Slug         "; end
+                6'd19: begin m_name = "Dark Construct                  "; m_type = "Ancient Golem     "; end
+                6'd20: begin m_name = "Abyssal Overlord                "; m_type = "Eldritch Tyrant   "; end
+                6'd21: begin m_name = "Wyvern                          "; m_type = "Draconic Wyvern   "; end
+                6'd22: begin m_name = "Gargoyle                        "; m_type = "Stone Gargoyle    "; end
+                6'd23: begin m_name = "Mimic (Chest Horror)            "; m_type = "Mimic Deceiver    "; end
+                6'd24: begin m_name = "Hydra                           "; m_type = "Multihead Serpent "; end
+                6'd25: begin m_name = "Imp Demon                       "; m_type = "Hell Fiend        "; end
+                6'd26: begin m_name = "Spectral Beast                  "; m_type = "Spectral Phantom  "; end
+                6'd27: begin m_name = "Treant                          "; m_type = "Ancient Arboreal  "; end
+                6'd28: begin m_name = "Beholder                        "; m_type = "Evil Eye Fiend    "; end
+                6'd29: begin m_name = "Stone Golem                     "; m_type = "Granite Colossus  "; end
+                6'd30: begin m_name = "Sun Chimera                     "; m_type = "Solar Chimera     "; end
+                6'd31: begin m_name = "Siren Naga                      "; m_type = "Serpentine Siren  "; end
+                6'd32: begin m_name = "Unicorn                         "; m_type = "Sacred Unicorn    "; end
+                6'd33: begin m_name = "Ouroboros                       "; m_type = "Cosmic Serpent    "; end
+                6'd34: begin m_name = "Anubis Warrior                  "; m_type = "Guardian Jackal   "; end
+                6'd35: begin m_name = "Phoenix                         "; m_type = "Immortal Phoenix  "; end
+                6'd36: begin m_name = "Cthulhu Abomination             "; m_type = "Elder God Cosmic  "; end
+                default: begin m_name = "Unknown Entity                  "; m_type = "Unknown Origin    "; end
+            endcase
+        end
+    endtask
+
+    task ui_print_monster_name;
+        input [5:0] id;
+        reg [255:0] mn;
+        reg [143:0] mt;
+        begin
+            monster_text(id, mn, mt);
+            $write("%s", mn);
+        end
+    endtask
+
+    task ui_print_monster_type;
+        input [5:0] id;
+        reg [255:0] mn;
+        reg [143:0] mt;
+        begin
+            monster_text(id, mn, mt);
+            $write("%s", mt);
+        end
+    endtask
+
+    // Pure text table for Solo Heroes (no numeric stats — numbers come from battle_top ports, §6.2)
+    task hero_text;
+        input  [3:0]   cid;
+        output [127:0] h_name;
+        output [191:0] h_role;
+        output [191:0] phys_s, mag_s;
+        output [255:0] trait_s, buff_s;
+        output [479:0] assess_1, assess_2;
+        begin
+            case (cid)
+                4'd1: begin
+                    h_name   = "CAHARA";
+                    h_role   = "Mercenary Rogue";
+                    phys_s   = "Baseline (0%)";
+                    mag_s    = "Baseline (0%)";
+                    trait_s  = "Deep Pockets (2x Bag)";
+                    buff_s   = "Food & Herbs +25% Eff";
+                    assess_1 = "Versatile rogue. Carries 2x supplies, disarms chest traps";
+                    assess_2 = "100% safely, guaranteed retreat, and Poison Dart pierces.";
+                end
+                4'd2: begin
+                    h_name   = "D'ARCE";
+                    h_role   = "Holy Paladin";
+                    phys_s   = "+37% Plate Armor";
+                    mag_s    = "-20% Conductive";
+                    trait_s  = "Iron Armor (-37% Phys)";
+                    buff_s   = "Prayer 0% Tox, Break #";
+                    assess_1 = "Supreme tank. Heavy plate reduces physical wounds by 37%,";
+                    assess_2 = "Holy Smite shatters armor & smashes iron barricades.";
+                end
+                4'd3: begin
+                    h_name   = "ENKI";
+                    h_role   = "Dark Occultist";
+                    phys_s   = "-25% Frail Body";
+                    mag_s    = "+40% Occult Ward";
+                    trait_s  = "Eldritch (+5 Mind/turn)";
+                    buff_s   = "Dispel Hexen Seals";
+                    assess_1 = "Supreme arcane firepower. Black Orb pierces armor and";
+                    assess_2 = "ghosts effortlessly. Dispels seals but physically fragile.";
+                end
+                4'd4: begin
+                    h_name   = "RAGNVALDR";
+                    h_role   = "Outlander Berserker";
+                    phys_s   = "+12% Tough Muscle";
+                    mag_s    = "-10% Primal";
+                    trait_s  = "Beast Gut (150% MaxTox)";
+                    buff_s   = "Bloodlust <1/3, Meat 2x";
+                    assess_1 = "Unstoppable juggernaut. Tolerates 150% herb toxicity, gets";
+                    assess_2 = "+50% ATK when low HP. Bread is half as filling as Meat.";
+                end
+                4'd5: begin
+                    h_name   = "LE'GARDE";
+                    h_role   = "Tactician Commander";
+                    phys_s   = "+10% Royal Training";
+                    mag_s    = "+10% Willpower";
+                    trait_s  = "Tactician (Ale +50% ATK)";
+                    buff_s   = "Disarms Traps & War Cry";
+                    assess_1 = "Balanced leader. Alchemical Vials empower attacks by +50%,";
+                    assess_2 = "disarms vault traps, and War Cry shatters enemy defense.";
+                end
+                4'd6: begin
+                    h_name   = "MOONLESS";
+                    h_role   = "Cave Direhound";
+                    phys_s   = "+12% Thick Hide";
+                    mag_s    = "-25% Primal Fear";
+                    trait_s  = "Beast Immune (0% Tox)";
+                    buff_s   = "Scent +35% Dodge, Crevice";
+                    assess_1 = "High-speed predator with 30% base evasion and 0% toxicity";
+                    assess_2 = "from herbs. Slips through crevices and excels vs crawling.";
+                end
+                4'd7: begin
+                    h_name   = "THE GIRL";
+                    h_role   = "Innocent Ward";
+                    phys_s   = "+25% Small Frame";
+                    mag_s    = "+30% Holy Ward";
+                    trait_s  = "Pure Soul (Terror Immune)";
+                    buff_s   = "35% Dodge, -10% Tox/turn";
+                    assess_1 = "Elusive survivor. Immune to Terror Mind drain, passively";
+                    assess_2 = "purges toxicity every turn, and boasts 35% base dodge.";
+                end
+                4'd8: begin
+                    h_name   = "NAS'HRAH";
+                    h_role   = "Immortal Arch-Mage";
+                    phys_s   = "-25% Floating Skull";
+                    mag_s    = "+60% Godly Mind";
+                    trait_s  = "Immortal (0 Hunger/Bleed)";
+                    buff_s   = "150 MaxMind, No Guard";
+                    assess_1 = "Floating doom head. Immune to Hunger, Bleeding, and Terror.";
+                    assess_2 = "Refuses food/herbs/Guard; heals via Head Gnaw & Vials.";
+                end
+                default: begin
+                    h_name   = "EXPLORER";
+                    h_role   = "Novice Wanderer";
+                    phys_s   = "Baseline (0%)";
+                    mag_s    = "Baseline (0%)";
+                    trait_s  = "Balanced Survivalist";
+                    buff_s   = "Standard Expedition";
+                    assess_1 = "Unmarked wanderer entering the dark corridors of the";
+                    assess_2 = "Labyrinth alone.";
+                end
+            endcase
+        end
+    endtask
 
     // Persistent Map Exploration Memory (720 bits, 1 bit per cell)
     reg [719:0] explored_mask = 720'd0;
@@ -80,7 +461,7 @@ module terminal_ui;
         output        t_b; output [23:0] rgb_b;
         begin
             if (mstate == 2'd0) begin
-                u_router.sample_monster_pixel(mid, r_t, r_b, col, t_t, rgb_t, t_b, rgb_b);
+                ui_sample_monster_pixel(mid, r_t, r_b, col, t_t, rgb_t, t_b, rgb_b);
             end else begin
                 ms_id    = mid;
                 ms_state = mstate;
@@ -156,7 +537,6 @@ module terminal_ui;
             $fflush();
         end
     endtask
-
     // ------------------------------------------------------------------------
     // 1.5 Difficulty Select Screen (Fear & Hunger vs Terror & Starvation)
     // ------------------------------------------------------------------------
@@ -195,7 +575,6 @@ module terminal_ui;
             $fflush();
         end
     endtask
-
     // ------------------------------------------------------------------------
     // 2. Legacy Character Select Screen (Retained for tb_game_check/showcase)
     // ------------------------------------------------------------------------
@@ -218,7 +597,7 @@ module terminal_ui;
             $display("----+----------------+-----------------------------+-------+--------------+--------------");
 
             for (i = 1; i <= 8; i = i + 1) begin
-                u_char_db.get_character(i[3:0], is_hard_mode, hp, atk, def, name, cl);
+                ui_lookup_character(i[3:0], is_hard_mode, hp, atk, def, name, cl);
                 $display(" [%0d] | %-14s | %-27s | %3d HP |    %2d ATK    |    %2d DEF ",
                          i, name, cl, hp, atk, def);
             end
@@ -282,24 +661,24 @@ module terminal_ui;
             $display(" SLOT | COMPANION NAME                 | ELEMENT / TYPE     |   MAX HP   |  ATTACK  |  DEFENSE  ");
             $display("------+--------------------------------+--------------------+------------+----------+-----------");
 
-            $write("  [1] | "); u_mon_db.print_monster_name({1'b0, c1_id});
-            $write(" | "); u_mon_db.print_monster_type({1'b0, c1_id});
+            $write("  [1] | "); ui_print_monster_name({1'b0, c1_id});
+            $write(" | "); ui_print_monster_type({1'b0, c1_id});
             $display(" |   %3d HP   |  %2d ATK  |  %2d DEF   ", c1_hp, c1_atk, c1_def);
 
-            $write("  [2] | "); u_mon_db.print_monster_name({1'b0, c2_id});
-            $write(" | "); u_mon_db.print_monster_type({1'b0, c2_id});
+            $write("  [2] | "); ui_print_monster_name({1'b0, c2_id});
+            $write(" | "); ui_print_monster_type({1'b0, c2_id});
             $display(" |   %3d HP   |  %2d ATK  |  %2d DEF   ", c2_hp, c2_atk, c2_def);
 
-            $write("  [3] | "); u_mon_db.print_monster_name({1'b0, c3_id});
-            $write(" | "); u_mon_db.print_monster_type({1'b0, c3_id});
+            $write("  [3] | "); ui_print_monster_name({1'b0, c3_id});
+            $write(" | "); ui_print_monster_type({1'b0, c3_id});
             $display(" |   %3d HP   |  %2d ATK  |  %2d DEF   ", c3_hp, c3_atk, c3_def);
 
-            $write("  [4] | "); u_mon_db.print_monster_name({1'b0, c4_id});
-            $write(" | "); u_mon_db.print_monster_type({1'b0, c4_id});
+            $write("  [4] | "); ui_print_monster_name({1'b0, c4_id});
+            $write(" | "); ui_print_monster_type({1'b0, c4_id});
             $display(" |   %3d HP   |  %2d ATK  |  %2d DEF   ", c4_hp, c4_atk, c4_def);
 
-            $write("  [5] | "); u_mon_db.print_monster_name({1'b0, c5_id});
-            $write(" | "); u_mon_db.print_monster_type({1'b0, c5_id});
+            $write("  [5] | "); ui_print_monster_name({1'b0, c5_id});
+            $write(" | "); ui_print_monster_type({1'b0, c5_id});
             $display(" |   %3d HP   |  %2d ATK  |  %2d DEF   ", c5_hp, c5_atk, c5_def);
 
             $display("------+--------------------------------+--------------------+------------+----------+-----------");
@@ -355,7 +734,7 @@ module terminal_ui;
                         // Fog of War: Ô chưa từng bước đến sẽ tối đen
                         $write("  ");
                     end else begin
-                        raw_t = u_map.get_tile(x, y);
+                        ui_lookup_tile(x, y, raw_t);
                         case (raw_t)
                             `TILE_WALL:    $write("\033[42m  \033[0m");
                             `TILE_PATH:    $write("\033[90m .\033[0m");
@@ -400,9 +779,9 @@ module terminal_ui;
             $display("   [0] Close Pouch (Return to Labyrinth Exploration)\n");
             $display("----------------------------------------------------------------------------------------------------");
             $display("   SQUAD STATUS:");
-            $write("   [1] "); u_mon_db.print_monster_name({1'b0, p0_id}); $display(" | HP: %3d/%3d", p0_hp, p0_max);
-            $write("   [2] "); u_mon_db.print_monster_name({1'b0, p1_id}); $display(" | HP: %3d/%3d", p1_hp, p1_max);
-            $write("   [3] "); u_mon_db.print_monster_name({1'b0, p2_id}); $display(" | HP: %3d/%3d", p2_hp, p2_max);
+            $write("   [1] "); ui_print_monster_name({1'b0, p0_id}); $display(" | HP: %3d/%3d", p0_hp, p0_max);
+            $write("   [2] "); ui_print_monster_name({1'b0, p1_id}); $display(" | HP: %3d/%3d", p1_hp, p1_max);
+            $write("   [3] "); ui_print_monster_name({1'b0, p2_id}); $display(" | HP: %3d/%3d", p2_hp, p2_max);
             $display("\033[1;35m====================================================================================================\033[0m\n");
         end
     endtask
@@ -429,11 +808,11 @@ module terminal_ui;
         begin
             $display("\n\033[1;36m==================================================================================\033[0m");
             $display("  \033[1;37mSELECT TARGET COMPANION TO ADMINISTER:\033[0m");
-            $write("   [1] "); u_mon_db.print_monster_name({1'b0, p0_id});
+            $write("   [1] "); ui_print_monster_name({1'b0, p0_id});
             $display(" | HP: %3d/%3d", p0_hp, p0_max);
-            $write("   [2] "); u_mon_db.print_monster_name({1'b0, p1_id});
+            $write("   [2] "); ui_print_monster_name({1'b0, p1_id});
             $display(" | HP: %3d/%3d", p1_hp, p1_max);
-            $write("   [3] "); u_mon_db.print_monster_name({1'b0, p2_id});
+            $write("   [3] "); ui_print_monster_name({1'b0, p2_id});
             $display(" | HP: %3d/%3d", p2_hp, p2_max);
             $display("\033[1;36m==================================================================================\033[0m");
             $write("  >> Choose companion [1, 2, 3 or 0 to cancel]: ");
@@ -448,11 +827,11 @@ module terminal_ui;
         begin
             $display("\n\033[1;35m==================================================================================\033[0m");
             $display("  \033[1;37mTACTICAL COMPANION ROSTER (ACTIVE: #%0d):\033[0m", active_idx + 1);
-            $write("   [1] "); u_mon_db.print_monster_name({1'b0, p0_id});
+            $write("   [1] "); ui_print_monster_name({1'b0, p0_id});
             $display(" | HP: %3d/%3d %s", p0_hp, p0_max, (active_idx == 2'd0) ? "<ACTIVE>" : "");
-            $write("   [2] "); u_mon_db.print_monster_name({1'b0, p1_id});
+            $write("   [2] "); ui_print_monster_name({1'b0, p1_id});
             $display(" | HP: %3d/%3d %s", p1_hp, p1_max, (active_idx == 2'd1) ? "<ACTIVE>" : "");
-            $write("   [3] "); u_mon_db.print_monster_name({1'b0, p2_id});
+            $write("   [3] "); ui_print_monster_name({1'b0, p2_id});
             $display(" | HP: %3d/%3d %s", p2_hp, p2_max, (active_idx == 2'd2) ? "<ACTIVE>" : "");
             $display("\033[1;35m==================================================================================\033[0m");
             $write("  >> Select Companion to tag in [1, 2, 3]: ");
@@ -478,14 +857,14 @@ module terminal_ui;
             $display("\033[1;31m====================================================================================================\033[0m\033[K");
 
             $write("  \033[1;31m[OPPONENT]:\033[0m \033[1;35m");
-            u_mon_db.print_monster_name({1'b0, enemy_id});
+            ui_print_monster_name({1'b0, enemy_id});
             $write("\033[0m | TYPE: \033[1;36m[");
-            u_mon_db.print_monster_type({1'b0, enemy_id});
+            ui_print_monster_type({1'b0, enemy_id});
             $display("]\033[0m\033[K");
             $display("  HP: \033[1;31m%3d/%3d\033[0m\033[K\n", enemy_hp, enemy_max);
 
             $write("  \033[1;32m[ACTIVE PAL]:\033[0m \033[1;33m");
-            u_mon_db.print_monster_name({1'b0, active_pal_id});
+            ui_print_monster_name({1'b0, active_pal_id});
             $display("\033[0m | HP: \033[1;32m%3d/%3d\033[0m\033[K", active_pal_hp, active_pal_max);
             $display("----------------------------------------------------------------------------------------------------\033[K");
 
@@ -561,7 +940,7 @@ module terminal_ui;
                         // Fog of War: Ô chưa từng bước đến sẽ tối đen hoàn toàn
                         $write("  ");
                     end else begin
-                        raw_t = u_map.get_tile(x, y);
+                        ui_lookup_tile(x, y, raw_t);
 
                         // If tile was defeated or opened, render as regular path
                         if (is_cleared && (raw_t == `TILE_MONSTER || raw_t == `TILE_CHEST)) begin
@@ -767,15 +1146,15 @@ module terminal_ui;
 
                 $display(" ----------------------------------------------    ----------------------------------------------");
 
-                u_router.get_funger_dim(cur_id_l, pw_l, ph_l);
-                u_router.get_funger_dim(cur_id_r, pw_r, ph_r);
+                ui_get_funger_dim(cur_id_l, pw_l, ph_l);
+                ui_get_funger_dim(cur_id_r, pw_r, ph_r);
 
                 // 9 half-block lines = 18 pixel rows (compact <= 29 total lines)
                 for (lp = 0; lp < 9; lp = lp + 1) begin
                     // Left character sprite (26 columns)
                     for (c = 0; c < 26; c = c + 1) begin
                         if (c < pw_l && lp * 2 < ph_l) begin
-                            u_router.sample_funger_pixel(cur_id_l, lp*2, lp*2+1, c, 1'b0, pt_l_trans, pt_l_rgb, pb_l_trans, pb_l_rgb);
+                            ui_sample_funger_pixel(cur_id_l, lp*2, lp*2+1, c, 1'b0, pt_l_trans, pt_l_rgb, pb_l_trans, pb_l_rgb);
                             print_hb_pixel(pt_l_trans, pt_l_rgb[23:16], pt_l_rgb[15:8], pt_l_rgb[7:0],
                                            pb_l_trans, pb_l_rgb[23:16], pb_l_rgb[15:8], pb_l_rgb[7:0]);
                         end else begin
@@ -808,7 +1187,7 @@ module terminal_ui;
                     // Right character sprite (26 columns)
                     for (c = 0; c < 26; c = c + 1) begin
                         if (c < pw_r && lp * 2 < ph_r) begin
-                            u_router.sample_funger_pixel(cur_id_r, lp*2, lp*2+1, c, 1'b0, pt_r_trans, pt_r_rgb, pb_r_trans, pb_r_rgb);
+                            ui_sample_funger_pixel(cur_id_r, lp*2, lp*2+1, c, 1'b0, pt_r_trans, pt_r_rgb, pb_r_trans, pb_r_rgb);
                             print_hb_pixel(pt_r_trans, pt_r_rgb[23:16], pt_r_rgb[15:8], pt_r_rgb[7:0],
                                            pb_r_trans, pb_r_rgb[23:16], pb_r_rgb[15:8], pb_r_rgb[7:0]);
                         end else begin
@@ -916,7 +1295,6 @@ module terminal_ui;
             $fflush();
         end
     endtask
-
     // ------------------------------------------------------------------------
     // 6. Boxed Notifications with High-Contrast Backgrounds
     // ------------------------------------------------------------------------
@@ -1010,7 +1388,6 @@ module terminal_ui;
         end
     endtask
 
-    sprite_router u_router();
 
     // Task to render hot pink health bar (solid background blocks)
     task print_pink_health_bar;
@@ -1202,9 +1579,9 @@ module terminal_ui;
                 $display("    [3] SUPPLIES (SURVIVAL BAG)  : Administer herbs, food, or spirits (Costs 1 Turn!)");
 
             if (cursor_pos == 3'd3)
-                $display("  \033[1;30;43m > [4] DEFEND (BRACE / GUARD)   \033[0m : \033[1;33mRaise guard to mitigate incoming assault by 70%%!  \033[1;33m< [SELECT]\033[0m");
+                $display("  \033[1;30;43m > [4] DEFEND (BRACE / GUARD)   \033[0m : \033[1;33mRaise guard to mitigate incoming assault by 75%%!  \033[1;33m< [SELECT]\033[0m");
             else
-                $display("    [4] DEFEND (BRACE / GUARD)   : Raise guard to mitigate incoming assault by 70%%!");
+                $display("    [4] DEFEND (BRACE / GUARD)   : Raise guard to mitigate incoming assault by 75%%!");
 
             if (cursor_pos == 3'd4)
                 $display("  \033[1;30;43m > [5] TAG SWITCH (FRONTLINE)   \033[0m : \033[1;33mSwap another conscious companion to frontline     \033[1;33m< [SELECT]\033[0m");
@@ -1354,7 +1731,6 @@ module terminal_ui;
             $fflush();
         end
     endtask
-
     // Task to render Coin Animation
     task render_coin_animation;
         input user_choice;
@@ -1542,8 +1918,8 @@ module terminal_ui;
             $display("\033[1;31m====================================================================================================\033[0m\n");
 
             // Render side-by-side pixel art sprites: Player on Left vs Monster on Right (FAR APART)
-            u_router.get_funger_dim(char_id, pw, ph);
-            u_router.get_monster_dim(enemy_id, mw, mh);
+            ui_get_funger_dim(char_id, pw, ph);
+            ui_get_monster_dim(enemy_id, mw, mh);
             max_lines = ((ph > mh ? ph : mh) + 1) / 2;
             if (max_lines > 12) max_lines = 12;
 
@@ -1552,7 +1928,7 @@ module terminal_ui;
                 // Left: Player Explorer (Faces Right by default)
                 for (c = 0; c < 24; c = c + 1) begin
                     if (c < pw && lp * 2 < ph) begin
-                        u_router.sample_funger_pixel(char_id, lp*2, lp*2+1, c, 1'b0, pt_trans, pt_rgb, pb_trans, pb_rgb);
+                        ui_sample_funger_pixel(char_id, lp*2, lp*2+1, c, 1'b0, pt_trans, pt_rgb, pb_trans, pb_rgb);
                         print_hb_pixel(pt_trans, pt_rgb[23:16], pt_rgb[15:8], pt_rgb[7:0],
                                        pb_trans, pb_rgb[23:16], pb_rgb[15:8], pb_rgb[7:0]);
                     end else begin
@@ -1566,7 +1942,7 @@ module terminal_ui;
                 // Right: Monster / Fantasy Creature Foe
                 for (c = 0; c < 22; c = c + 1) begin
                     if (c < mw && lp * 2 < mh) begin
-                        u_router.sample_monster_pixel(enemy_id, lp*2, lp*2+1, c, mt_trans, mt_rgb, mb_trans, mb_rgb);
+                        ui_sample_monster_pixel(enemy_id, lp*2, lp*2+1, c, mt_trans, mt_rgb, mb_trans, mb_rgb);
                         print_hb_pixel(mt_trans, mt_rgb[23:16], mt_rgb[15:8], mt_rgb[7:0],
                                        mb_trans, mb_rgb[23:16], mb_rgb[15:8], mb_rgb[7:0]);
                     end else begin
@@ -1583,7 +1959,7 @@ module terminal_ui;
             $write("                                  ");
             $write("\033[1;35m");
             if (is_elite) $write("[ELITE] ");
-            u_mon_db.print_monster_name(enemy_id);
+            ui_print_monster_name(enemy_id);
             $display("\033[0m");
 
             // Row 2: Pink Health Bars
@@ -1598,7 +1974,7 @@ module terminal_ui;
             $display("\033[1;36m|                                  TACTICAL COMBAT COMMAND MENU                                      |\033[0m");
             $display("\033[1;36m+====================================================================================================+\033[0m");
             $display("\033[1;37m|  [1] ATTACK   : Strike foe with your active weapon to inflict physical damage (based on ATK vs DEF)|\033[0m");
-            $display("\033[1;37m|  [2] DEFEND   : Raise guard to brace for enemy assault (Mitigates incoming damage by 70%%)           |\033[0m");
+            $display("\033[1;37m|  [2] DEFEND   : Raise guard to brace for enemy assault (Mitigates incoming damage by 75%%)           |\033[0m");
             $display("\033[1;37m|  [3] MEDICINE : Administer supplies from Survival Pouch (Poppy: +%2d HP | Medicinal: +%3d HP)       |\033[0m",
                      is_hard_mode ? 30 : 50, is_hard_mode ? 70 : 120);
             $display("\033[1;33m|                 >> NOTE: Using medicine consumes 1 Combat Turn! Enemy attacks in retaliation!      |\033[0m");
@@ -1648,8 +2024,8 @@ module terminal_ui;
         begin
             get_character_role(char_id, hero_role);
             get_skill_names(char_id, sk1_name, sk2_name);
-            u_router.get_funger_dim(char_id, pw, ph);
-            u_router.get_monster_dim(enemy_id, mw, mh);
+            ui_get_funger_dim(char_id, pw, ph);
+            ui_get_monster_dim(enemy_id, mw, mh);
 
             $write("\033[H");
             $write("  \033[1;37mTACTICAL COMBAT [TURN %0d]\033[0m | \033[1;33mFEAR & HUNGER LABYRINTH\033[0m", turn_no);
@@ -1670,7 +2046,7 @@ module terminal_ui;
                     0: begin
                         $write("  \033[1;31m[FOE]:\033[0m \033[1;35m");
                         if (is_elite) $write("[ELITE] ");
-                        u_mon_db.print_monster_name(enemy_id);
+                        ui_print_monster_name(enemy_id);
                         $write("\033[0m ");
                         print_mini_bar(enemy_hp, enemy_max, 10, 240, 50, 70);
                         $write(" \033[1;37m%3d/%3d HP\033[0m", enemy_hp, enemy_max);
@@ -1731,7 +2107,7 @@ module terminal_ui;
                 $write("\033[56G");
                 for (c = 0; c < 22; c = c + 1) begin
                     if (c < mw && lp * 2 < mh) begin
-                        u_router.sample_monster_pixel(enemy_id, lp*2, lp*2+1, c, mt_trans, mt_rgb, mb_trans, mb_rgb);
+                        ui_sample_monster_pixel(enemy_id, lp*2, lp*2+1, c, mt_trans, mt_rgb, mb_trans, mb_rgb);
                         print_hb_pixel(mt_trans, mt_rgb[23:16], mt_rgb[15:8], mt_rgb[7:0],
                                        mb_trans, mb_rgb[23:16], mb_rgb[15:8], mb_rgb[7:0]);
                     end else begin
@@ -1751,7 +2127,7 @@ module terminal_ui;
                 // Left Column: Player Explorer Sprite Model
                 for (c = 0; c < 24; c = c + 1) begin
                     if (c < pw && lp * 2 < ph) begin
-                        u_router.sample_funger_pixel(char_id, lp*2, lp*2+1, c, 1'b0, pt_trans, pt_rgb, pb_trans, pb_rgb);
+                        ui_sample_funger_pixel(char_id, lp*2, lp*2+1, c, 1'b0, pt_trans, pt_rgb, pb_trans, pb_rgb);
                         print_hb_pixel(pt_trans, pt_rgb[23:16], pt_rgb[15:8], pt_rgb[7:0],
                                        pb_trans, pb_rgb[23:16], pb_rgb[15:8], pb_rgb[7:0]);
                     end else begin
@@ -1876,23 +2252,6 @@ module terminal_ui;
     //     Replicates Python Solo Explorer UX with Zero Yellow Glare & Zero Scroll
     // ========================================================================
 
-    // Solo Obstacle Coordinates Overlay (preserves map_rom.v & battle_top.v 525 tiles)
-    task solo_tile_obstacle;
-        input integer x;
-        input integer y;
-        output [2:0] obs_type;
-        begin
-            if ((x == 6 && y == 7) || (x == 20 && y == 11))
-                obs_type = `OBSTACLE_BARRICADE;
-            else if ((x == 16 && y == 3) || (x == 24 && y == 15))
-                obs_type = `OBSTACLE_SEAL;
-            else if ((x == 10 && y == 2) || (x == 28 && y == 16))
-                obs_type = `OBSTACLE_CRAWLSPACE;
-            else
-                obs_type = `OBSTACLE_NONE;
-        end
-    endtask
-
     // Complete Solo Hero Dossier Profile (8 Heroes, Hardware Shift Scaling)
     task get_solo_hero_dossier;
         input  [3:0]   cid;
@@ -1905,16 +2264,16 @@ module terminal_ui;
         output [479:0] assess_1, assess_2;
         reg [255:0]    rom_name, rom_class;
         begin
-            u_char_db.get_character(cid, is_hard_mode, hp_v, atk_v, def_v, rom_name, rom_class);
+            ui_lookup_character(cid, is_hard_mode, hp_v, atk_v, def_v, rom_name, rom_class);
+            dodge_v   = {1'b0, ui_char_dodge};
+            max_tox_v = ui_char_max_tox;
+            bag_cap_v = {4'd0, ui_char_bag_cap};
             case (cid)
                 4'd1: begin
                     h_name    = "CAHARA";
                     h_role    = "Mercenary Rogue";
                     phys_s    = "Baseline (0%)";
                     mag_s     = "Baseline (0%)";
-                    dodge_v   = 8'd25;
-                    max_tox_v = 8'd100;
-                    bag_cap_v = 8'd10;
                     trait_s   = "Deep Pockets (2x Bag)";
                     buff_s    = "Food & Herbs +25% Eff";
                     assess_1  = "Versatile rogue. Carries 2x supplies, disarms chest traps";
@@ -1923,14 +2282,11 @@ module terminal_ui;
                 4'd2: begin
                     h_name    = "D'ARCE";
                     h_role    = "Holy Paladin";
-                    phys_s    = "+35% Plate Armor";
+                    phys_s    = "+37% Plate Armor";
                     mag_s     = "-20% Conductive";
-                    dodge_v   = 8'd5;
-                    max_tox_v = 8'd100;
-                    bag_cap_v = 8'd5;
-                    trait_s   = "Iron Armor (-35% Phys)";
+                    trait_s   = "Iron Armor (-37% Phys)";
                     buff_s    = "Prayer 0% Tox, Break #";
-                    assess_1  = "Supreme tank. Heavy plate reduces physical wounds by 35%,";
+                    assess_1  = "Supreme tank. Heavy plate reduces physical wounds by 37%,";
                     assess_2  = "Holy Smite shatters armor & smashes iron barricades.";
                 end
                 4'd3: begin
@@ -1938,9 +2294,6 @@ module terminal_ui;
                     h_role    = "Dark Occultist";
                     phys_s    = "-25% Frail Body";
                     mag_s     = "+40% Occult Ward";
-                    dodge_v   = 8'd10;
-                    max_tox_v = 8'd100;
-                    bag_cap_v = 8'd5;
                     trait_s   = "Eldritch (+5 Mind/turn)";
                     buff_s    = "Dispel Hexen Seals";
                     assess_1  = "Supreme arcane firepower. Black Orb pierces armor and";
@@ -1949,13 +2302,10 @@ module terminal_ui;
                 4'd4: begin
                     h_name    = "RAGNVALDR";
                     h_role    = "Outlander Berserker";
-                    phys_s    = "+15% Tough Muscle";
+                    phys_s    = "+12% Tough Muscle";
                     mag_s     = "-10% Primal";
-                    dodge_v   = 8'd5;
-                    max_tox_v = 8'd150;
-                    bag_cap_v = 8'd5;
                     trait_s   = "Beast Gut (150% MaxTox)";
-                    buff_s    = "Bloodlust <35%, Meat 2x";
+                    buff_s    = "Bloodlust <1/3, Meat 2x";
                     assess_1  = "Unstoppable juggernaut. Tolerates 150% herb toxicity, gets";
                     assess_2  = "+50% ATK when low HP. Bread is half as filling as Meat.";
                 end
@@ -1964,9 +2314,6 @@ module terminal_ui;
                     h_role    = "Tactician Commander";
                     phys_s    = "Baseline (0%)";
                     mag_s     = "Baseline (0%)";
-                    dodge_v   = 8'd15;
-                    max_tox_v = 8'd100;
-                    bag_cap_v = 8'd5;
                     trait_s   = "Precision (+35% Sever)";
                     buff_s    = "Vial+50% ATK, Trap-Safe";
                     assess_1  = "Disciplined tactician. Disarms chest traps like Cahara and";
@@ -1975,11 +2322,8 @@ module terminal_ui;
                 4'd6: begin
                     h_name    = "MOONLESS";
                     h_role    = "Ancient Direhound";
-                    phys_s    = "+10% Thick Hide";
+                    phys_s    = "+12% Thick Hide";
                     mag_s     = "Baseline (0%)";
-                    dodge_v   = 8'd30;
-                    max_tox_v = 8'd100;
-                    bag_cap_v = 8'd5;
                     trait_s   = "Feral (0% Herb Tox)";
                     buff_s    = "Meat +40 HP, Crawl =";
                     assess_1  = "High-speed predator with 30% base evasion and 0% toxicity";
@@ -1988,11 +2332,8 @@ module terminal_ui;
                 4'd7: begin
                     h_name    = "THE GIRL";
                     h_role    = "Innocent Ward";
-                    phys_s    = "Baseline (0%)";
+                    phys_s    = "+25% Small Frame";
                     mag_s     = "+30% Holy Ward";
-                    dodge_v   = 8'd35;
-                    max_tox_v = 8'd100;
-                    bag_cap_v = 8'd5;
                     trait_s   = "Serenity (Dread Immune)";
                     buff_s    = "-10% Tox/turn, Crawl =";
                     assess_1  = "Miraculous survivor. 35% evasion, immune to Dread Aura,";
@@ -2001,11 +2342,8 @@ module terminal_ui;
                 4'd8: begin
                     h_name    = "NAS'HRAH";
                     h_role    = "Doom Wizard Head";
-                    phys_s    = "-20% Fragile Skull";
+                    phys_s    = "-25% Fragile Skull";
                     mag_s     = "+35% Arch-Mage";
-                    dodge_v   = 8'd15;
-                    max_tox_v = 8'd100;
-                    bag_cap_v = 8'd5;
                     trait_s   = "Undead (0 Hng, 0% Tox)";
                     buff_s    = "No Guard/Herb; Vial +HP";
                     assess_1  = "Floating head of destruction. Never hungers or overdoses";
@@ -2016,9 +2354,6 @@ module terminal_ui;
                     h_role    = "Novice Wanderer";
                     phys_s    = "Baseline (0%)";
                     mag_s     = "Baseline (0%)";
-                    dodge_v   = 8'd10;
-                    max_tox_v = 8'd100;
-                    bag_cap_v = 8'd5;
                     trait_s   = "Wanderer Grit";
                     buff_s    = "Standard Rations";
                     assess_1  = "Balanced dungeon wanderer.";
@@ -2057,14 +2392,14 @@ module terminal_ui;
                 4'd4: case (sk_idx) // Ragnvaldr
                     2'd0: begin sk_label = "WAR AXE";        sk_desc = "-> 14 Mind (or 15 HP) | 48 DMG (+50% Bloodlust)"; end
                     2'd1: begin sk_label = "SPIRIT TOTEM";   sk_desc = "-> 16 Mind | Ancestral Spirit Magic: 32 True DMG"; end
-                    2'd2: begin sk_label = "FERAL ROAR";     sk_desc = "-> 14 Mind | Savage roar cuts enemy ATK by 35%"; end
+                    2'd2: begin sk_label = "FERAL ROAR";     sk_desc = "-> 14 Mind | Savage roar cuts enemy ATK by 37%"; end
                     2'd3: begin sk_label = "DEVOUR FLESH";   sk_desc = "-> +15% Tox| Feast mid-clash: +35 HP, -25 Hunger"; end
                 endcase
                 4'd5: case (sk_idx) // Le'garde
                     2'd0: begin sk_label = "FENCING THRUST"; sk_desc = "-> 12 Mind | Rapier lunge: 38 Phys (+50% Focus)"; end
                     2'd1: begin sk_label = "LEGION LIGHT";   sk_desc = "-> 20 Mind | Solar flare: 35 Magic DMG (anti-Ghost)"; end
                     2'd2: begin sk_label = "TACTICAL FOCUS"; sk_desc = "-> 15 Mind | Aim vital joints (+50% next attack)"; end
-                    2'd3: begin sk_label = "WAR CRY";        sk_desc = "-> 14 Mind | Shatter foe DEF (-35%) & +10 Mind"; end
+                    2'd3: begin sk_label = "WAR CRY";        sk_desc = "-> 14 Mind | Shatter foe DEF (-25%) & +10 Mind"; end
                 endcase
                 4'd6: case (sk_idx) // Moonless
                     2'd0: begin sk_label = "FERAL BITE";     sk_desc = "-> +15 Hng | Rip flesh for 40 Phys DMG (+Bleed)"; end
@@ -2190,7 +2525,7 @@ module terminal_ui;
             get_solo_skill_info(sel_id, 2'd1, sk2, dummy_d);
             get_solo_skill_info(sel_id, 2'd2, sk3, dummy_d);
             get_solo_skill_info(sel_id, 2'd3, sk4, dummy_d);
-            u_router.get_funger_dim(sel_id, pw, ph);
+            ui_get_funger_dim(sel_id, pw, ph);
 
             $write("\033[H");
             $display("\033[1;30m+==================================================================================================+\033[0m\033[K");
@@ -2218,7 +2553,7 @@ module terminal_ui;
                 if (lp < 14) begin
                     for (c = 0; c < 26; c = c + 1) begin
                         if (c < pw && (lp * 2) < ph) begin
-                            u_router.sample_funger_pixel(sel_id, lp * 2, lp * 2 + 1, c, 1'b0, pt_t, rgb_t, pt_b, rgb_b);
+                            ui_sample_funger_pixel(sel_id, lp * 2, lp * 2 + 1, c, 1'b0, pt_t, rgb_t, pt_b, rgb_b);
                             print_hb_pixel(pt_t, rgb_t[23:16], rgb_t[15:8], rgb_t[7:0],
                                            (lp * 2 + 1 >= ph) ? 1'b1 : pt_b, rgb_b[23:16], rgb_b[15:8], rgb_b[7:0]);
                         end else begin
@@ -2260,7 +2595,6 @@ module terminal_ui;
             $fflush();
         end
     endtask
-
     // ------------------------------------------------------------------------
     // S2. Solo Labyrinth Map Screen (29 Rows x 100 Cols, 2-Tier Torchlight)
     // ------------------------------------------------------------------------
@@ -2321,8 +2655,8 @@ module terminal_ui;
                     end else if (!explored_mask[cell_idx]) begin
                         $write("  ");
                     end else begin
-                        raw_t = u_map.get_tile(x, y);
-                        solo_tile_obstacle(x, y, obs_t);
+                        ui_lookup_tile(x, y, raw_t);
+                        obs_t = ui_map_obs;
                         if (cleared_mask[cell_idx] && (raw_t == `TILE_MONSTER || raw_t == `TILE_CHEST || obs_t == `OBSTACLE_BARRICADE || obs_t == `OBSTACLE_SEAL)) begin
                             raw_t = `TILE_PATH;
                             obs_t = `OBSTACLE_NONE;
@@ -2366,7 +2700,6 @@ module terminal_ui;
             $fflush();
         end
     endtask
-
     // ------------------------------------------------------------------------
     // S3. On-Demand Expedition Survivor Guide Book [G] (26 Rows x 100 Cols)
     // ------------------------------------------------------------------------
@@ -2405,7 +2738,6 @@ module terminal_ui;
             $fflush();
         end
     endtask
-
     // ------------------------------------------------------------------------
     // S4. Solo Survival Pouch Dual Split-Box (28 Rows x 100 Cols, 8 Items)
     // ------------------------------------------------------------------------
@@ -2455,7 +2787,7 @@ module terminal_ui;
         begin
             get_solo_hero_dossier(hero_id, is_hard_mode, d_hp, d_atk, d_def, dodge_v, d_tox, bag_cap_v,
                                   h_name, h_role, d_pr, d_mr, trait_s, d_bf, d_a1, d_a2);
-            u_router.get_funger_dim(hero_id, pw, ph);
+            ui_get_funger_dim(hero_id, pw, ph);
 
             $write("\033[H");
             $display("\033[1;30m+=[ \033[1;33mSURVIVAL POUCH & EXPEDITION DOSSIER - %-10s [%-19s]\033[1;30m ]=======================+\033[0m\033[K", h_name, h_role);
@@ -2466,7 +2798,7 @@ module terminal_ui;
                 $write("\033[1;30m|    \033[0m");
                 for (c = 0; c < 26; c = c + 1) begin
                     if (c < pw && (lp * 2) < ph) begin
-                        u_router.sample_funger_pixel(hero_id, lp * 2, lp * 2 + 1, c, 1'b0, pt_t, rgb_t, pt_b, rgb_b);
+                        ui_sample_funger_pixel(hero_id, lp * 2, lp * 2 + 1, c, 1'b0, pt_t, rgb_t, pt_b, rgb_b);
                         print_hb_pixel(pt_t, rgb_t[23:16], rgb_t[15:8], rgb_t[7:0],
                                        (lp * 2 + 1 >= ph) ? 1'b1 : pt_b, rgb_b[23:16], rgb_b[15:8], rgb_b[7:0]);
                     end else begin
@@ -2548,7 +2880,6 @@ module terminal_ui;
             $fflush();
         end
     endtask
-
     // ------------------------------------------------------------------------
     // S5. Pokémon-Style Solo Combat Arena (29 Rows x 100 Cols, Hierarchical Menu)
     //     cmenu_mode: 0 = MAIN (5 options), 1 = TARGET_LIMB (6 options), 2 = SKILL (5 options)
@@ -2606,8 +2937,8 @@ module terminal_ui;
             get_solo_hero_dossier(hero_id, is_hard_mode, d_hp, d_atk, d_def, dodge_v, d_tox, bag_cap_v,
                                   h_name, h_role, phys_s, mag_s, trait_s, buff_s, d_a1, d_a2);
             get_mon_card_meta(enemy_id, enemy_arch, m_name, arch_s, m_trait);
-            u_router.get_funger_dim(hero_id, pw, ph);
-            u_router.get_monster_dim(enemy_id, mw, mh);
+            ui_get_funger_dim(hero_id, pw, ph);
+            ui_get_monster_dim(enemy_id, mw, mh);
 
             if (enemy_hp == 0 || head_hp == 0) mon_state = 2'd2;
             else if (is_crawling || is_disarmed || arm_l_hp == 0 || ({1'b0, enemy_hp} * 9'd2 <= {1'b0, enemy_max})) mon_state = 2'd1;
@@ -2693,7 +3024,7 @@ module terminal_ui;
                 $write("    ");
                 for (c = 0; c < 26; c = c + 1) begin
                     if (c < pw && (lp * 2) < ph) begin
-                        u_router.sample_funger_pixel(hero_id, lp * 2, lp * 2 + 1, c, 1'b0, t_t, rgb_t, t_b, rgb_b);
+                        ui_sample_funger_pixel(hero_id, lp * 2, lp * 2 + 1, c, 1'b0, t_t, rgb_t, t_b, rgb_b);
                         print_hb_pixel(t_t, rgb_t[23:16], rgb_t[15:8], rgb_t[7:0],
                                        (lp * 2 + 1 >= ph) ? 1'b1 : t_b, rgb_b[23:16], rgb_b[15:8], rgb_b[7:0]);
                     end else begin
@@ -2735,13 +3066,13 @@ module terminal_ui;
                     9:  $display("\033[1;30m|  \033[90mBUFF   : %-50s\033[1;30m |\033[0m\033[K", buff_s);
                     10: begin
                         if (is_guarding)
-                            $display("\033[1;30m|  \033[1;32mSTATE  : IRON GUARD ACTIVE (-70%% Incoming Damage!)          \033[1;30m |\033[0m\033[K");
+                            $display("\033[1;30m|  \033[1;32mSTATE  : IRON GUARD ACTIVE (-75%% Incoming Damage!)          \033[1;30m |\033[0m\033[K");
                         else if (has_bleed)
                             $display("\033[1;30m|  \033[1;31mSTATE  : BLEEDING (-4 HP/turn) [Use Poppy / Vial in ITEM!] \033[1;30m |\033[0m\033[K");
                         else if (has_poison)
                             $display("\033[1;30m|  \033[1;35mSTATE  : NECROTIC POISON (-5 HP/turn) [Use Vial in ITEM!]  \033[1;30m |\033[0m\033[K");
-                        else if (hero_id == 4'd4 && ({1'b0, hero_hp} * 9'd3 <= {1'b0, hero_max}))
-                            $display("\033[1;30m|  \033[1;31mSTATE  : BLOODLUST ACTIVE (+50%% ATK Rage below 35%% HP!)    \033[1;30m |\033[0m\033[K");
+                        else if (hero_id == 4'd4 && ({2'b00, hero_hp} * 10'd3 <= {2'b00, hero_max}))
+                            $display("\033[1;30m|  \033[1;31mSTATE  : BLOODLUST ACTIVE (+50%% ATK Rage below 1/3 HP!)    \033[1;30m |\033[0m\033[K");
                         else
                             $display("\033[1;30m|  \033[90mSTATE  : Standard Readiness - Choose command below         \033[1;30m |\033[0m\033[K");
                     end
@@ -2761,7 +3092,7 @@ module terminal_ui;
             if (cmenu_mode == 2'd0) begin
                 $display("  \033[1;37mCOMBAT COMMANDS (%-10s - Choose action with [W/S] + [Enter]):\033[0m\033[K", h_name);
                 write_combat_opt_row(menu_cursor == 3'd0, 3'd1, "ATTACK        ", "-> Target specific limbs (Head / Torso / R-Arm / L-Arm / Legs)");
-                write_combat_opt_row(menu_cursor == 3'd1, 3'd2, "GUARD         ", "-> Brace for impact (-70% incoming DMG; [Z] cycles Stance)");
+                write_combat_opt_row(menu_cursor == 3'd1, 3'd2, "GUARD         ", "-> Brace for impact (-75% incoming DMG; [Z] cycles Stance)");
                 write_combat_opt_row(menu_cursor == 3'd2, 3'd3, "SKILL         ", "-> Unleash unique Hero Hexen spells & combat abilities");
                 write_combat_opt_row(menu_cursor == 3'd3, 3'd4, "ITEM          ", "-> Open Survival Pouch (Herbs, Rations, Vials & Totem)");
                 if (is_crawling || hero_id == 4'd1)
@@ -2774,7 +3105,7 @@ module terminal_ui;
                 if (is_crawling)
                     write_combat_opt_row(menu_cursor == 3'd0, 3'd1, "HEAD          ", "-> 100% CRITICAL FINISH! Foe crippled -> Instant Decapitate!");
                 else
-                    write_combat_opt_row(menu_cursor == 3'd0, 3'd1, "HEAD          ", "-> 30% Hit | Risky lethal strike -> Instant Decapitation Kill!");
+                    write_combat_opt_row(menu_cursor == 3'd0, 3'd1, "HEAD          ", "-> 25% Hit | Risky lethal strike -> Instant Decapitation Kill!");
                 write_combat_opt_row(menu_cursor == 3'd1, 3'd2, "TORSO         ", "-> 95% Hit | Reliable core damage strike");
                 write_combat_opt_row(menu_cursor == 3'd2, 3'd3, "RIGHT ARM     ", "-> 80% Hit | Sever weapon arm -> Disarms enemy attacks");
                 write_combat_opt_row(menu_cursor == 3'd3, 3'd4, "LEFT ARM      ", "-> 80% Hit | Crush offhand arm -> Shatters enemy defense");
@@ -2797,7 +3128,6 @@ module terminal_ui;
             $fflush();
         end
     endtask
-
     // ------------------------------------------------------------------------
     // S6. Solo Victory Screen (24 Rows x 100 Cols, Performance Log)
     // ------------------------------------------------------------------------
@@ -2845,7 +3175,6 @@ module terminal_ui;
             $fflush();
         end
     endtask
-
     // ------------------------------------------------------------------------
     // S7. Solo Game Over Screen (17 Rows x 100 Cols)
     // ------------------------------------------------------------------------
@@ -2882,5 +3211,3 @@ module terminal_ui;
             $fflush();
         end
     endtask
-
-endmodule

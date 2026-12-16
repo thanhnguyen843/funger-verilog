@@ -101,7 +101,7 @@ module tb_battle_top;
     );
 
     // Terminal UI Engine & Monster Database
-    terminal_ui ui();
+    `include "terminal_ui_tasks.vh"
     monster_rom mon_db(.monster_id(6'd1), .is_elite(1'b0), .base_hp(), .base_atk(), .base_def(), .spawn_weight(), .is_default_elite());
 
     // Clock generator 100MHz
@@ -151,11 +151,11 @@ module tb_battle_top;
         // ====================================================================
         // PHASE 1: TITLE SCREEN
         // ====================================================================
-        ui.render_title_screen(1'b0);
+        render_title_screen(1'b0);
         scan_ret = $fscanf(32'h80000000, "%d", int_choice);
         if (scan_ret <= 0 || int_choice == 2 || int_choice == 0) begin
             send_cmd(4'd2, 8'd0, 8'd0, 8'd0); // Quit
-            ui.render_game_over_screen();
+            render_game_over_screen();
             $finish;
         end else begin
             send_cmd(4'd1, 8'd0, 8'd0, 8'd0); // Start
@@ -164,14 +164,14 @@ module tb_battle_top;
         // ====================================================================
         // PHASE 2: PROLOGUE NARRATOR LORE
         // ====================================================================
-        ui.render_narrator_screen();
+        render_narrator_screen();
         scan_ret = $fscanf(32'h80000000, "%s", dummy_str);
         send_cmd(4'd1, 8'd0, 8'd0, 8'd0); // Advance to draft
 
         // ====================================================================
         // PHASE 3: COMPANION DRAFT (LISTS CANDIDATE DOSSIERS IN ENGLISH)
         // ====================================================================
-        ui.render_draft_screen(
+        render_draft_screen(
             5'd1, 8'd120, 8'd20, 8'd15, // Ursa-Apex
             5'd2, 8'd95,  8'd22, 8'd10, // Hornowl
             5'd6, 8'd110, 8'd18, 8'd22, // Megascarab
@@ -221,7 +221,7 @@ module tb_battle_top;
         // ====================================================================
         while (!game_finished) begin
             if (game_state == `STATE_MAP) begin
-                ui.render_pal_map_screen(
+                render_pal_map_screen(
                     player_x, player_y, step_count,
                     normal_herb_qty, strong_crys_qty,
                     pal0_id, pal0_hp, pal0_max_hp,
@@ -284,7 +284,7 @@ module tb_battle_top;
                 end
             end else if (game_state == `STATE_MAP_BAG) begin
                 // Open pouch on map
-                ui.render_pal_bag_screen(
+                render_pal_bag_screen(
                     `ITEM_NONE, normal_herb_qty, strong_crys_qty,
                     pal0_id, pal0_hp, pal0_max_hp,
                     pal1_id, pal1_hp, pal1_max_hp,
@@ -293,7 +293,7 @@ module tb_battle_top;
                 scan_ret = $fscanf(32'h80000000, "%d", int_choice);
                 if (int_choice == 1 || int_choice == 2) begin
                     cmd_param1 = int_choice; // Store 1 (Herb) or 2 (Crystal)
-                    ui.render_pal_bag_screen(
+                    render_pal_bag_screen(
                         (cmd_param1 == 1) ? `ITEM_NORMAL : `ITEM_STRONG,
                         normal_herb_qty, strong_crys_qty,
                         pal0_id, pal0_hp, pal0_max_hp,
@@ -315,7 +315,7 @@ module tb_battle_top;
                 end
             end else if (game_state == `STATE_BATTLE_LOOP) begin
                 // Battle encounter with Combat Log (Item 4)
-                ui.render_battle_screen_pal(
+                render_battle_screen_pal(
                     enemy_id, enemy_hp, enemy_max_hp,
                     active_pal_id, active_pal_hp, active_pal_max_hp,
                     battle_turn,
@@ -331,14 +331,14 @@ module tb_battle_top;
                     send_cmd(4'd2, 8'd0, 8'd0, 8'd0);
                 end else if (int_choice == 3) begin
                     // [3] Field Medicine (Select Item -> Select Pal)
-                    ui.render_combat_heal_menu(
+                    render_combat_heal_menu(
                         normal_herb_qty, strong_crys_qty,
                         active_pal_id, active_pal_hp, active_pal_max_hp
                     );
                     scan_ret = $fscanf(32'h80000000, "%d", int_choice);
                     if (int_choice == 1 || int_choice == 2) begin
                         cmd_param1 = int_choice; // 1: Herb (+20 HP), 2: Crystal (+50 HP)
-                        ui.render_target_pal_menu(
+                        render_target_pal_menu(
                             cmd_param1[1:0],
                             pal0_id, pal0_hp, pal0_max_hp,
                             pal1_id, pal1_hp, pal1_max_hp,
@@ -352,7 +352,7 @@ module tb_battle_top;
                     end
                 end else if (int_choice == 4) begin
                     // [4] Mid-Battle Switch Pal
-                    ui.render_combat_switch_menu(
+                    render_combat_switch_menu(
                         active_pal_idx,
                         pal0_id, pal0_hp, pal0_max_hp,
                         pal1_id, pal1_hp, pal1_max_hp,
@@ -372,9 +372,9 @@ module tb_battle_top;
 
         // Final resolution
         if (is_victory) begin
-            ui.render_victory_screen();
+            render_victory_screen();
         end else begin
-            ui.render_game_over_screen();
+            render_game_over_screen();
         end
 
         $display("\n[SIMULATION FINISHED] Simulation terminated cleanly.");

@@ -30,6 +30,7 @@ module fantasy_creatures (
     end
 
     always @(*) begin
+        row_bits = 16'd0;
         case (creature_id)
             // ----------------------------------------------------
             // [00] Wyvern (Rong Bay Tu Chi) - 16x16 Pixels
@@ -52,6 +53,7 @@ module fantasy_creatures (
                     4'd13: row_bits = 16'b0010000000000101;
                     4'd14: row_bits = 16'b0000000000001001;
                     4'd15: row_bits = 16'b0000000000000001;
+                    default: row_bits = 16'd0;
                 endcase
             end
 
@@ -76,6 +78,7 @@ module fantasy_creatures (
                     4'd13: row_bits = 16'b0001000101001100;
                     4'd14: row_bits = 16'b0001100000011000;
                     4'd15: row_bits = 16'b0111000000001110;
+                    default: row_bits = 16'd0;
                 endcase
             end
 
@@ -100,6 +103,7 @@ module fantasy_creatures (
                     4'd13: row_bits = 16'b0001101111110110;
                     4'd14: row_bits = 16'b1011011111110100;
                     4'd15: row_bits = 16'b0110000001111000;
+                    default: row_bits = 16'd0;
                 endcase
             end
 
@@ -124,6 +128,7 @@ module fantasy_creatures (
                     4'd13: row_bits = 16'b0000101011110000;
                     4'd14: row_bits = 16'b0000011111100000;
                     4'd15: row_bits = 16'b0000000110000000;
+                    default: row_bits = 16'd0;
                 endcase
             end
 
@@ -148,6 +153,7 @@ module fantasy_creatures (
                     4'd13: row_bits = 16'b0000001001000000;
                     4'd14: row_bits = 16'b0000011001110000;
                     4'd15: row_bits = 16'b0000101000101000;
+                    default: row_bits = 16'd0;
                 endcase
             end
 
@@ -172,6 +178,7 @@ module fantasy_creatures (
                     4'd13: row_bits = 16'b0011001100001110;
                     4'd14: row_bits = 16'b0101000001100000;
                     4'd15: row_bits = 16'b0000000001010000;
+                    default: row_bits = 16'd0;
                 endcase
             end
 
@@ -196,6 +203,7 @@ module fantasy_creatures (
                     4'd13: row_bits = 16'b0100010100100001;
                     4'd14: row_bits = 16'b0000000000100000;
                     4'd15: row_bits = 16'b0000000001010000;
+                    default: row_bits = 16'd0;
                 endcase
             end
 
@@ -220,6 +228,7 @@ module fantasy_creatures (
                     4'd13: row_bits = 16'b0000001001000001;
                     4'd14: row_bits = 16'b0000001001000100;
                     4'd15: row_bits = 16'b0000010001000110;
+                    default: row_bits = 16'd0;
                 endcase
             end
 
@@ -244,6 +253,7 @@ module fantasy_creatures (
                     4'd13: row_bits = 16'b1010001000001100;
                     4'd14: row_bits = 16'b0110000100000000;
                     4'd15: row_bits = 16'b0000001100000000;
+                    default: row_bits = 16'd0;
                 endcase
             end
 
@@ -268,6 +278,7 @@ module fantasy_creatures (
                     4'd13: row_bits = 16'b0001001110010000;
                     4'd14: row_bits = 16'b0000101010100000;
                     4'd15: row_bits = 16'b0011001000011000;
+                    default: row_bits = 16'd0;
                 endcase
             end
 
@@ -292,6 +303,7 @@ module fantasy_creatures (
                     4'd13: row_bits = 16'b0000000011000000;
                     4'd14: row_bits = 16'b0000001100010000;
                     4'd15: row_bits = 16'b0000000010000000;
+                    default: row_bits = 16'd0;
                 endcase
             end
 
@@ -316,6 +328,7 @@ module fantasy_creatures (
                     4'd13: row_bits = 16'b0010010000100000;
                     4'd14: row_bits = 16'b0001000000100000;
                     4'd15: row_bits = 16'b0001000000000000;
+                    default: row_bits = 16'd0;
                 endcase
             end
 
@@ -340,6 +353,7 @@ module fantasy_creatures (
                     4'd13: row_bits = 16'b0000100001000011;
                     4'd14: row_bits = 16'b0000011000011100;
                     4'd15: row_bits = 16'b0000101111110000;
+                    default: row_bits = 16'd0;
                 endcase
             end
 
@@ -364,6 +378,7 @@ module fantasy_creatures (
                     4'd13: row_bits = 16'b0000001100100000;
                     4'd14: row_bits = 16'b0000110000100000;
                     4'd15: row_bits = 16'b0000000011000000;
+                    default: row_bits = 16'd0;
                 endcase
             end
 
@@ -388,6 +403,7 @@ module fantasy_creatures (
                     4'd13: row_bits = 16'b0001100100110000;
                     4'd14: row_bits = 16'b0010001110001000;
                     4'd15: row_bits = 16'b0000000100000000;
+                    default: row_bits = 16'd0;
                 endcase
             end
 
@@ -412,9 +428,11 @@ module fantasy_creatures (
                     4'd13: row_bits = 16'b1001100100100110;
                     4'd14: row_bits = 16'b0001001000110000;
                     4'd15: row_bits = 16'b0000110000011000;
+                    default: row_bits = 16'd0;
                 endcase
             end
 
+            default: row_bits = 16'd0;
             default: row_bits = 16'd0;
         endcase
     end

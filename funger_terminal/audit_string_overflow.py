@@ -62,8 +62,8 @@ def audit_rom_string_lengths():
     return violations
 
 def audit_ansi_escape_integrity():
-    print("[*] Auditing ANSI escape code sequences in terminal_ui.v...")
-    ui_path = "funger_terminal/src/terminal_ui.v"
+    print("[*] Auditing ANSI escape code sequences in sim/terminal_ui_tasks.vh...")
+    ui_path = "funger_terminal/sim/terminal_ui_tasks.vh"
     with open(ui_path, 'r', encoding='utf-8', errors='ignore') as f:
         lines = f.readlines()
 

@@ -92,7 +92,7 @@ module tb_battle_auto;
         .is_victory_out      (is_victory)
     );
 
-    terminal_ui ui();
+    `include "terminal_ui_tasks.vh"
     monster_rom mon_db(.monster_id(6'd1), .is_elite(1'b0), .base_hp(), .base_atk(), .base_def(), .spawn_weight(), .is_default_elite());
 
     // Clock generator 100MHz
@@ -257,7 +257,7 @@ module tb_battle_auto;
 
         // Render UI battle screen with new Pink '#' HP bar & Boxed Controls
         $display("  >> Rendering UI Battle Arena with Pink '#' Health Bar & Boxed Controls:");
-        ui.render_battle_screen_pal(
+        render_battle_screen_pal(
             enemy_id[4:0], enemy_hp, enemy_max_hp,
             active_pal_id, active_pal_hp, active_pal_max_hp,
             battle_turn,
@@ -275,8 +275,8 @@ module tb_battle_auto;
         $display("\n[STEP 8]: Verifying all 25 Creature Models in Dual Orientations (Left & Right)...");
         for (i = 1; i <= 25; i = i + 1) begin
             $write("  Model #%0d: ", i);
-            mon_db.print_monster_name(i);
-            $write(" ["); mon_db.print_monster_type(i); $display("] -> Verified PASS");
+            ui_print_monster_name(i);
+            $write(" ["); ui_print_monster_type(i); $display("] -> Verified PASS");
         end
 
         $display("\n========================================================================");

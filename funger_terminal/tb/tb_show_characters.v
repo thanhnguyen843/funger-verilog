@@ -7,33 +7,13 @@
 // ============================================================================
 
 `timescale 1ns / 1ps
+`include "battle_defs.vh"
 
 module tb_show_characters;
 
     // Submodules
-    character_rom u_char_rom(.char_id(4'd1), .is_hard_mode(1'b0), .char_hp(), .char_atk(), .char_def(), .char_name(), .char_class());
-    sprite_router u_router();
+    `include "terminal_ui_tasks.vh"
 
-    // ------------------------------------------------------------------------
-    // Half-block ANSI pixel printer
-    // ------------------------------------------------------------------------
-    task print_hb_pixel;
-        input        tt;
-        input [7:0]  rt, gt, bt;
-        input        tb;
-        input [7:0]  rb, gb, bb;
-        begin
-            if (!tt && !tb) begin
-                $write("\033[38;2;%0d;%0d;%0dm\033[48;2;%0d;%0d;%0dm\342\226\200\033[0m", rt, gt, bt, rb, gb, bb);
-            end else if (!tt && tb) begin
-                $write("\033[0m\033[38;2;%0d;%0d;%0dm\342\226\200\033[0m", rt, gt, bt);
-            end else if (tt && !tb) begin
-                $write("\033[0m\033[38;2;%0d;%0d;%0dm\342\226\204\033[0m", rb, gb, bb);
-            end else begin
-                $write(" ");
-            end
-        end
-    endtask
 
     // ------------------------------------------------------------------------
     // Health bar printer
@@ -75,16 +55,16 @@ module tb_show_characters;
         reg         pt, pb;
         reg [23:0]  pt_rgb, pb_rgb;
         begin
-            u_char_rom.get_character(cid, 1'b0, hp, atk_norm, def_norm, name, role);
-            u_char_rom.get_character(cid, 1'b1, hp_hard, atk_hard, def_hard, name, role);
-            u_router.get_funger_dim(cid, pw, ph);
+            ui_lookup_character(cid, 1'b0, hp, atk_norm, def_norm, name, role);
+            ui_lookup_character(cid, 1'b1, hp_hard, atk_hard, def_hard, name, role);
+            ui_get_funger_dim(cid, pw, ph);
 
             // Render 14 half-block lines (= 28 pixel rows)
             for (lp = 0; lp < 14; lp = lp + 1) begin
                 // Left Column: Sprite Canvas (28 characters wide)
                 for (c = 0; c < 28; c = c + 1) begin
                     if (c < pw && lp * 2 < ph) begin
-                        u_router.sample_funger_pixel(cid, lp*2, lp*2+1, c, 1'b0, pt, pt_rgb, pb, pb_rgb);
+                        ui_sample_funger_pixel(cid, lp*2, lp*2+1, c, 1'b0, pt, pt_rgb, pb, pb_rgb);
                         print_hb_pixel(pt, pt_rgb[23:16], pt_rgb[15:8], pt_rgb[7:0],
                                        pb, pb_rgb[23:16], pb_rgb[15:8], pb_rgb[7:0]);
                     end else begin
@@ -182,8 +162,8 @@ module tb_show_characters;
             $display("\033[1;37m+-----+----------------------+-------------------------+---------+-------------+-------------+-------------------+\033[0m");
 
             for (i = 1; i <= 8; i = i + 1) begin
-                u_char_rom.get_character(i[3:0], 1'b0, hp, atk_n, def_n, nm, cl);
-                u_char_rom.get_character(i[3:0], 1'b1, hp_h, atk_h, def_h, nm, cl);
+                ui_lookup_character(i[3:0], 1'b0, hp, atk_n, def_n, nm, cl);
+                ui_lookup_character(i[3:0], 1'b1, hp_h, atk_h, def_h, nm, cl);
 
                 $write("| #%0d  | \033[1;33m%-20s\033[0m | %-23s |   %3d   |   \033[1;32m%2d / %2d\033[0m   |   \033[1;31m%2d / %2d\033[0m   | ",
                        i, nm, cl, hp_h, atk_n, def_n, atk_h, def_h);

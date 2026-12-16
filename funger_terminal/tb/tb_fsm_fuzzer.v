@@ -1,162 +1,86 @@
+// ============================================================================
+// tb_fsm_fuzzer.v - 50 000 random keys into battle_top (FIX_PLAN §7.2)
+// Keys come from the testbench LFSR (no $random). After every key:
+//   state is known and defined, hero is on an open tile, HP <= max HP,
+//   keys <= 3, and `ready` came back (wait_ready fails the test on deadlock).
+// Every clock: no X/Z on the main ports. Finished games restart with the next
+// hero and mode, so all 8 heroes are covered. Coverage is checked at the end.
+// ============================================================================
+
 `timescale 1ns / 1ps
 `include "battle_defs.vh"
+`include "solo_rtl_defs.vh"
 
 module tb_fsm_fuzzer;
 
-    reg clk;
-    reg rst_n;
-    reg cmd_en;
-    reg [3:0] cmd_type;
-    reg [7:0] cmd_param1;
-    reg [7:0] cmd_param2;
-    reg [7:0] cmd_param3;
+    `include "battle_top_harness.vh"
 
-    wire [3:0]  game_state;
-    wire signed [31:0] player_x;
-    wire signed [31:0] player_y;
-    wire [31:0] step_count;
-    wire [5:0]  enemy_id;
-    wire [7:0]  enemy_hp;
-    wire [7:0]  enemy_max_hp;
+    localparam N_KEYS = 50000;
 
-    battle_top dut (
-        .clk             (clk),
-        .rst_n           (rst_n),
-        .cmd_en          (cmd_en),
-        .cmd_type        (cmd_type),
-        .cmd_param1      (cmd_param1),
-        .cmd_param2      (cmd_param2),
-        .cmd_param3      (cmd_param3),
-        .game_state_out  (game_state),
-        .player_x_out    (player_x),
-        .player_y_out    (player_y),
-        .step_count_out  (step_count),
-        .enemy_id_out    (enemy_id),
-        .enemy_hp_out    (enemy_hp),
-        .enemy_max_hp_out(enemy_max_hp),
-        .active_pal_idx_out(),
-        .active_pal_id_out(),
-        .active_pal_hp_out(),
-        .active_pal_max_hp_out(),
-        .pal0_id_out     (),
-        .pal0_hp_out     (),
-        .pal0_max_hp_out (),
-        .pal1_id_out     (),
-        .pal1_hp_out     (),
-        .pal1_max_hp_out (),
-        .pal2_id_out     (),
-        .pal2_hp_out     (),
-        .pal2_max_hp_out (),
-        .normal_herb_qty_out(),
-        .strong_crys_qty_out(),
-        .battle_turn_out (),
-        .battle_status_out(),
-        .game_finished_out(),
-        .is_victory_out  ()
-    );
+    integer k, games, i;
+    reg [10:0] seen;        // one bit per game_state
+    reg [3:0]  kc, kn;
+    integer    x_errors;
 
-    wire [2:0] current_tile;
-    map_rom u_check_map (
-        .in_x(player_x),
-        .in_y(player_y),
-        .out_tile(current_tile)
-    );
+    // Independent copy of the map rules: only the position is taken from the DUT
+    wire [2:0] tile_here;
+    map_rom u_ref_map (.in_x(pos_x), .in_y(pos_y), .out_tile(tile_here), .out_obstacle());
 
-    initial begin
-        clk = 0;
-        forever #5 clk = ~clk;
+    always @(negedge clk) if (rst_n) begin
+        if ((^{game_state, ready, hero_hp, hero_max_hp, hero_mind, hero_hunger, hero_tox,
+               hero_atk, hero_def, keys, pos_x, pos_y, step_count, kills, chests_looted,
+               cnt_totem, cnt_poppy, cnt_herb, cnt_bread, cnt_meat, cnt_vial,
+               event_code, cleared_mask}) === 1'bx) begin
+            x_errors = x_errors + 1;
+            if (x_errors < 5) $display("  [FAIL] X/Z on a port in state %b", game_state);
+        end
     end
 
-    integer i;
-    integer fuzzer_errors = 0;
-    integer wall_collisions_tested = 0;
-    integer random_seed = 32'hDEAD_BEEF;
-
-    function [31:0] lfsr_rand;
-        input [31:0] s;
-        begin
-            lfsr_rand = (s >> 1) ^ (-(s & 1) & 32'hD0000001);
-        end
-    endfunction
-
-    reg [7:0] random_key;
-    reg [7:0] keys_pool [0:11];
-
     initial begin
-        keys_pool[0] = "W";
-        keys_pool[1] = "A";
-        keys_pool[2] = "S";
-        keys_pool[3] = "D";
-        keys_pool[4] = "1";
-        keys_pool[5] = "2";
-        keys_pool[6] = "3";
-        keys_pool[7] = "4";
-        keys_pool[8] = "B";
-        keys_pool[9] = "X"; // Garbage key
-        keys_pool[10]= 8'd0; // Null key
-        keys_pool[11]= 8'd255; // Out of bounds key
-
-        // 1. Reset system
-        rst_n = 0;
-        cmd_en = 0;
-        cmd_type = 0;
-        cmd_param1 = 0;
-        cmd_param2 = 0;
-        cmd_param3 = 0;
-        #20;
-        rst_n = 1;
-        #20;
-
-        // Advance to Draft and Map
-        @(posedge clk);
-        cmd_en = 1; cmd_type = 4'd1; cmd_param1 = 8'd1; @(posedge clk); cmd_en = 0; #20;
-        @(posedge clk);
-        cmd_en = 1; cmd_type = 4'd2; cmd_param1 = 8'd1; @(posedge clk); cmd_en = 0; #20;
-        @(posedge clk);
-        cmd_en = 1; cmd_type = 4'd3; cmd_param1 = 8'd1; cmd_param2 = 8'd2; cmd_param3 = 8'd3; @(posedge clk); cmd_en = 0; #20;
-
-        $display("[*] Starting FSM Random Input Fuzzing (50,000 Iterations)...");
-
-        for (i = 0; i < 50000; i = i + 1) begin
-            random_seed = lfsr_rand(random_seed);
-            random_key = keys_pool[random_seed % 12];
-
-            @(posedge clk);
-            cmd_en     <= 1'b1;
-            cmd_type   <= 4'd4; // Movement / action strobe
-            cmd_param1 <= random_key;
-            cmd_param2 <= random_seed[15:8];
-            cmd_param3 <= random_seed[23:16];
-            @(posedge clk);
-            cmd_en     <= 1'b0;
-            #1;
-
-            // Check 1: No Unknown (X) or High-Impedance (Z) states
-            if (^game_state === 1'bx || ^player_x === 1'bx || ^player_y === 1'bx) begin
-                $display("[FAIL] Unknown (X/Z) state detected at cycle %0d!", i);
-                fuzzer_errors = fuzzer_errors + 1;
+        seen = 0; games = 0; x_errors = 0;
+        reset_game(32'h5A82_7999);
+        for (k = 0; k < N_KEYS; k = k + 1) begin
+            if (game_state <= `GS_QUIT) seen[game_state] = 1'b1;
+            // QUIT is a dead end: start again. GS_MAP steps far more than menus.
+            if (game_state == `GS_QUIT) begin
+                games = games + 1;
+                tb_rand;
+                reset_game(tb_lfsr);
             end
+            tb_rand;
+            kc = tb_lfsr[3:0];
+            // Keep games alive long enough to reach combat: QUIT 1 time in 16
+            if (kc == `KEY_QUIT && tb_lfsr[7:4] != 4'd0) kc = `KEY_RIGHT;
+            // 14 and 15 are unused codes: sent on purpose, must be harmless
+            kn = tb_lfsr[11:8];
+            // In a battle, play a usable key more often
+            if (game_state == `GS_BATTLE && tb_lfsr[13:12] != 2'd0) begin
+                kc = tb_lfsr[14] ? `KEY_CONFIRM : `KEY_NUM;
+                kn = {1'b0, tb_lfsr[10:8]};
+            end
+            press(kc, kn);
 
-            // Check 2: Player NEVER walks inside a wall tile while in map exploration
-            if (game_state == `STATE_MAP) begin
-                if (current_tile == `TILE_WALL) begin
-                    $display("[FAIL] Boundary violation! Player walked into TILE_WALL at (%0d, %0d)!", player_x, player_y);
-                    fuzzer_errors = fuzzer_errors + 1;
-                end
-                wall_collisions_tested = wall_collisions_tested + 1;
+            check(game_state <= `GS_QUIT, "game_state is a defined code");
+            check(hero_hp <= hero_max_hp, "HP never above max");
+            check(keys <= 2'd3,           "keys never above 3");
+            if (game_state >= `GS_MAP && game_state <= `GS_GAME_OVER) begin
+                check(pos_x < 36 && pos_y < 20 && tile_here != `TILE_WALL, "hero is never inside a wall");
+                check(hero_mind <= hero_max_mind && hero_hunger <= 100 && hero_tox <= hero_max_tox,
+                      "Mind / Hunger / Tox stay in range");
+                // The death check runs at the end of the turn (§3.12), so 0 HP may
+                // still show on a coin screen; it must never reach a menu or the map.
+                check(hero_hp != 0 || is_game_over || coin_prompt || coin_result_valid,
+                      "no menu or map control at 0 HP");
             end
         end
-
-        $display("[*] Fuzzing Completed: 50,000 random inputs processed.");
-        $display("    - Wall collisions evaluated: %0d", wall_collisions_tested);
-        $display("    - System stability errors: %0d", fuzzer_errors);
-
-        if (fuzzer_errors == 0) begin
-            $display(">>> FSM RANDOM FUZZING: 100%% PASS (Zero Deadlocks, Zero Wall Glitches) <<<");
-        end else begin
-            $display(">>> FSM RANDOM FUZZING: FAILED WITH %0d ERRORS! <<<", fuzzer_errors);
-        end
-
-        $finish;
+        check(x_errors == 0, "no X/Z on any checked port");
+        for (i = 0; i <= 10; i = i + 1)
+            if (i != `GS_VICTORY)      // random play does not clear the map
+                check(seen[i], "fuzzer visited every other game_state");
+        check(games > 20, "many games were played");
+        $display("  keys=%0d games=%0d states_seen=%b longest_wait=%0d clocks",
+                 N_KEYS, games, seen, max_ready_wait);
+        finish_test("tb_fsm_fuzzer");
     end
+
 endmodule
