@@ -6,7 +6,7 @@
 //   - Roaming tiles: priority encoder selects smallest unmet ID in 1..35 from
 //                    encountered_mask[35:1] with bits 20 and 23 forced to 1.
 //                    elite_roll = (rand_pct < 25).
-// Pure combinational synthesizable RTL (0 latches, 0 div/mod, 0 $random).
+// Pure combinational synthesizable RTL (0 latches, 0 div/mod, no simulation RNG).
 // ============================================================================
 
 `timescale 1ns / 1ps

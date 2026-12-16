@@ -4,7 +4,7 @@
 //   loot_flags[6:0]:
 //     [0] BOSS_KEY      [1] ELITE_KEY     [2] ELITE_BOUNTY (meat+vial)
 //     [3] KEY_25        [4] BREAD         [5] POPPY         [6] PITY_KEY
-// Pure combinational synthesizable RTL (0 latches, 0 div/mod, 0 $random).
+// Pure combinational synthesizable RTL (0 latches, 0 div/mod, no simulation RNG).
 // ============================================================================
 
 `timescale 1ns / 1ps
