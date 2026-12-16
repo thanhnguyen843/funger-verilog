@@ -1,10 +1,12 @@
 // ============================================================================
 // Funger Hardware Engine: Hardware Galois LFSR PRNG Unit (rng_unit.v)
-// 32-bit Galois LFSR generating hardware pseudo-random bitstream:
+// 32-bit Galois LFSR generating hardware pseudo-random bitstream with built-in
+// 32-clock decorrelation burst (FIX_PLAN §4.3):
 //   - Polynomial: x^32 + x^22 + x^2 + x^1 + 1 (Taps: 32, 22, 2, 1)
+//   - Mask: 32'h0040_0007, all-zero recovery seed: 32'hACE1_5729
 //   - 50% Boolean bit (Coin-flip & Mimic vs Loot check)
-//   - 0..99 Percentage output for hit rates, item drops, and dice rolls
-//   - Weighted Pseudo-random Monster ID (1 to 36)
+//   - 0..99 Percentage output via Lemire scaling (no division/modulo)
+//   - Pseudo-random Monster ID (1 to 36, skipping Mimic 23)
 // ============================================================================
 
 `timescale 1ns / 1ps
@@ -13,8 +15,10 @@
 module rng_unit (
     input  wire        clk,
     input  wire        rst_n,
-    input  wire        step_en,
+    input  wire        roll_req,           // 1-clock pulse to start 32-step burst
     input  wire [31:0] seed_val,
+    output reg         roll_busy,          // High for 32 clocks during burst
+    output reg         roll_valid,         // 1-clock pulse when 32 steps complete
     output reg  [31:0] lfsr_val,
     output wire        rand_bit_50,        // 50% chance bit (Coin Flip / Mimic check)
     output wire [6:0]  rand_pct,           // 0 to 99 percentage value
@@ -24,6 +28,8 @@ module rng_unit (
     // 32-bit Galois Polynomial: x^32 + x^22 + x^2 + x^1 + 1 (Taps: 32, 22, 2, 1)
     wire lfsr_feedback = lfsr_val[31];
 
+    reg [4:0] burst_cnt;
+
     // Synchronous reset allows loading dynamic seed_val cleanly in synthesizable RTL
     always @(posedge clk) begin
         if (!rst_n) begin
@@ -31,13 +37,30 @@ module rng_unit (
                 lfsr_val <= seed_val;
             else
                 lfsr_val <= 32'hACE1_5729;
-        end else if (step_en) begin
-            if (lfsr_val == 32'd0)
-                lfsr_val <= 32'hACE1_5729; // Auto-recovery from all-zero SEU lockup state
-            else if (lfsr_feedback)
-                lfsr_val <= (lfsr_val << 1) ^ 32'h0040_0007;
-            else
-                lfsr_val <= (lfsr_val << 1);
+            roll_busy  <= 1'b0;
+            roll_valid <= 1'b0;
+            burst_cnt  <= 5'd0;
+        end else begin
+            roll_valid <= 1'b0;
+            if (roll_busy) begin
+                if (lfsr_val == 32'd0)
+                    lfsr_val <= 32'hACE1_5729; // Auto-recovery from all-zero SEU lockup state
+                else if (lfsr_feedback)
+                    lfsr_val <= (lfsr_val << 1) ^ 32'h0040_0007;
+                else
+                    lfsr_val <= (lfsr_val << 1);
+
+                if (burst_cnt == 5'd31) begin
+                    roll_busy  <= 1'b0;
+                    roll_valid <= 1'b1;
+                    burst_cnt  <= 5'd0;
+                end else begin
+                    burst_cnt  <= burst_cnt + 5'd1;
+                end
+            end else if (roll_req) begin
+                roll_busy <= 1'b1;
+                burst_cnt <= 5'd0;
+            end
         end
     end
 
