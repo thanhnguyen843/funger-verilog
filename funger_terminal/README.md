@@ -6,8 +6,8 @@ A complete **Turn-Based Tactical Roguelike Dungeon Crawler** implemented in **sy
 
 ## 1. Core System Architecture (100% Pure Verilog)
 
-### 1.1 Onboarding FSM & Dual Difficulty Modes (`character_rom.v`, `terminal_ui.v`, `tb_play.v`)
-The onboarding FSM (`onboard_state`) cycles cleanly between **Title <-> Difficulty <-> Solo Hero Select** using `W/S` (`↑/↓`), `1..8`, `Enter`/`Space`, `Esc`/`Backspace` (`x`/`b`) Back navigation, and `Q` Quit:
+### 1.1 Onboarding FSM & Dual Difficulty Modes (`battle_top.v`, `character_rom.v`, `sim/terminal_ui_tasks.vh`)
+The onboarding FSM (`game_state` in `battle_top.v`) cycles cleanly between **Title <-> Difficulty <-> Solo Hero Select** using `W/S` (`↑/↓`), `1..8`, `Enter`/`Space`, `Esc`/`Backspace` (`x`/`b`) Back navigation, and `Q` Quit:
 
 1. **Mode 1 — "Fear & Hunger" (Normal Mode):**
    - **Empowered Explorer Stats:** Explorer **ATK and DEF are boosted by 1.5x** (`base + (base >> 1)`) and **Max HP increases by +25%** (`base_hp + (base_hp >> 2)`).
@@ -24,7 +24,7 @@ Using the Dual Split-Box **Solo Hero Selector** (`render_solo_select_screen`), p
 | `1` | **Cahara** | Mercenary Rogue | `Twin Daggers`, `Poison Dart`, `Steal Item`, `Smoke Bomb` | `10`-slot bag (`2x` starter stock), `+25%` food/herb heal, `100%` Trap Disarm & `100%` Flee |
 | `2` | **D'arce** | Holy Paladin | `Defense Stance`, `Healing Prayer`, `Holy Smite`, `Knight Charge` | Iron Armor (`-37.5%` physical damage taken); `0%` Toxicity Healing Prayer |
 | `3` | **Enki** | Dark Occultist | `Black Orb`, `Ritual Dagger`, `Blood Sacrifice`, `Hexen Bind` | `130` Max Mind, `+5 Mind/turn`, dispels Hexen Seals (`0` dmg), `+25%` physical fragility |
-| `4` | **Ragnvaldr** | Outlander Berserker | `War Axe`, `Spirit Totem`, `Feral Roar`, `Devour Flesh` | `150%` MaxTox tolerance, Bloodlust (`+50% ATK` below `35%` HP), Meat heals `+40 HP` (Bread `-20 Hng`) |
+| `4` | **Ragnvaldr** | Outlander Berserker | `War Axe`, `Spirit Totem`, `Feral Roar`, `Devour Flesh` | `150%` MaxTox tolerance, Bloodlust (`+50% ATK` at or below `1/3` Max HP), Meat heals `+40 HP` (Bread `-20 Hng`) |
 | `5` | **Le'garde** | Tactician Commander | `Fencing Thrust`, `Legion Light`, `Tactical Focus`, `War Cry` | Disarms Spring-Needle Chest traps (`0` dmg); Alchemical Vial grants `+50% ATK` Rush (`3` turns) |
 | `6` | **Moonless** | Ancient Direhound | `Feral Bite`, `Moon Howl`, `Shadow Pounce`, `Scent Danger` | `30%` base Dodge, `0%` Herb Toxicity gain, Meat `+40 HP`, slips through `=` Crawlspaces |
 | `7` | **The Girl** | Innocent Ward | `Nimble Dodge`, `Loving Embrace`, `Pure Light`, `Distract Foe` | `35%` base Dodge, Dread Aura immune, `-10% Tox/turn` auto-detox, slips through `=` Crawlspaces |
@@ -52,7 +52,7 @@ Using the Dual Split-Box **Solo Hero Selector** (`render_solo_select_screen`), p
 8. `[8]` **[ CLOSE POUCH ]** (or `[I]` / `[Esc]` / `[B]` / `[Q]`).
 
 ### 1.5 Pokémon-Style Solo Combat Arena & Tri-State Monster Morphology
-- **36 Monsters & Tri-State Shader (`monster_rom.v`, `monster.v`, `fantasy_creatures.v`, `monster_state_model.v`):** `NORMAL` (`2'b00`, full-color upright), `INJURED` (`2'b01`, Technical Amber `#FFAA28` crouched posture & fracture joints), and `DEAD` (`2'b10`, Ash Gray `#6E7378` decapitated/neutralized). Includes Grave Spider (`ID 10`) horizontal orientation handling and 8 Elite horrors (`+20%` stats).
+- **36 Monsters & Tri-State Shader (`monster_rom.v`, `monster.v`, `fantasy_creatures.v`, `monster_state_model.v`):** `NORMAL` (`2'b00`, full-color upright), `INJURED` (`2'b01`, Technical Amber `#FFAA28` crouched posture & fracture joints), and `DEAD` (`2'b10`, Ash Gray `#6E7378` decapitated/neutralized). Includes Grave Spider (`ID 10`) horizontal orientation handling and 9 Elite horrors (`+20%` stats).
 - **Clean 5-Option Hierarchical Menu (`▶` Cursor, Zero Yellow Glare):**
   - `ATTACK` -> `HEAD` (`25%` / `100%` crawling instant decapitate), `TORSO` (`95%`), `RIGHT ARM` (`80%` disarm), `LEFT ARM` (`80%` guard break once), `LEGS` (`85%` crawling -> `100%` Head Hit & `100%` Flee), `BACK`.
   - `GUARD` (`-75%` incoming DMG via `>> 2`; non-stacking on disarmed foes; `Nas'hrah` refuses).

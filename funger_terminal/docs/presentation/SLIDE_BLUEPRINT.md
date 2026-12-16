@@ -55,7 +55,8 @@
 | **End-to-End Matrix (`test_matrix.py`)** | **PASS** | **7 / 7 suites (100%)** trên `tb_play.v` |
 | **Visual Screen Auditor (`audit_visual_screen_inspector.py`)** | **PASS** | **108 / 108 screens (100%)** (36 monsters × 3 states), 0 leaked ANSI |
 | **Golden-Trace Replay (`tb_golden_replay.v` + `diff_golden.py`)** | **PASS** | **3 / 3 runs** (Run 1: Normal Cahara **Victory `GS=8`**, Run 2: Hard Enki **Game Over `GS=9`**, Run 3: **Pity Safety Net Key** `pity_key=1`) |
-| **Optional `yosys stat` (§9)** | *Optional* | Chưa chạy cục bộ (không cài `yosys` trên máy audit); có thể bổ sung bảng LUT/FF từ máy cài Yosys trước buổi bảo vệ |
+| **Formal (SymbiYosys + Z3, `formal/run_all_formal.ps1`)** | **PASS** | **8 / 8 targets**, mỗi target đạt cả `prove` lẫn `cover` (xem [`FORMAL_VERIFICATION_SPEC.md`](../../FORMAL_VERIFICATION_SPEC.md)) |
+| **`yosys` synth + stat (§9)** | **PASS** | `battle_top`: **19.865** generic cells (gồm ~**1.154** flip-flop), **0** latch, `check -assert` **0** vấn đề (chưa map sang LUT của FPGA cụ thể) |
 
 ---
 
