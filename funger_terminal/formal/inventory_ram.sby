@@ -13,11 +13,13 @@ smtbmc z3
 
 [script]
 read -formal -sv battle_defs.vh
+read -formal -sv solo_rtl_defs.vh
 read -formal -sv inventory_ram.v
 read -formal -sv inventory_ram_formal.sv
 prep -top inventory_ram_formal
 
 [files]
 ../src/battle_defs.vh
+../sim/solo_rtl_defs.vh
 ../src/inventory_ram.v
 inventory_ram_formal.sv

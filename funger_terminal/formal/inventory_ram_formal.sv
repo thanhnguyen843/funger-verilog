@@ -1,124 +1,109 @@
 `timescale 1ns / 1ps
 `include "battle_defs.vh"
+`include "solo_rtl_defs.vh"
 
 module inventory_ram_formal (
-    input  wire        clk,
-    input  wire        rst_n,
-    input  wire [1:0]  active_idx_in,
-    input  wire        draft_load_en,
-    input  wire [3:0]  draft_c0_id, draft_c1_id, draft_c2_id, draft_c3_id,
-    input  wire [7:0]  draft_c0_max, draft_c1_max, draft_c2_max, draft_c3_max,
-    input  wire        hp_update_en,
-    input  wire [1:0]  target_char_idx,
-    input  wire [7:0]  new_hp_val,
-    input  wire        item_consume_en,
-    input  wire [3:0]  consume_item_type,
-    input  wire        item_receive_en,
-    input  wire [3:0]  receive_item_type,
-    input  wire [7:0]  receive_amount
+    input  wire       clk,
+    input  wire       rst_n,
+    input  wire       load_en,
+    input  wire [3:0] load_hero_id,
+    input  wire [7:0] load_max_hp,
+    input  wire       hp_we,
+    input  wire [7:0] hp_wdata,
+    input  wire       item_consume_en,
+    input  wire [3:0] consume_item_type,
+    input  wire       item_receive_en,
+    input  wire [3:0] receive_item_type,
+    input  wire [7:0] receive_amount
 );
 
-    wire [1:0] active_idx_out;
-    wire [3:0] char0_id, char1_id, char2_id, char3_id;
-    wire [7:0] char0_hp, char1_hp, char2_hp, char3_hp;
-    wire [7:0] char0_max_hp, char1_max_hp, char2_max_hp, char3_max_hp;
-    wire [7:0] poppy_qty, marijuana_qty, key_qty;
-    wire       team_all_fainted;
+    wire [3:0] hero_id;
+    wire [7:0] hero_hp;
+    wire [7:0] hero_max_hp;
+    wire [7:0] cnt_totem;
+    wire [7:0] cnt_poppy;
+    wire [7:0] cnt_herb;
+    wire [7:0] cnt_bread;
+    wire [7:0] cnt_meat;
+    wire [7:0] cnt_vial;
+    wire [1:0] cnt_key;
 
     inventory_ram dut (
         .clk(clk),
         .rst_n(rst_n),
-        .active_idx_in(active_idx_in),
-        .active_idx_out(active_idx_out),
-        .char0_id(char0_id), .char1_id(char1_id), .char2_id(char2_id), .char3_id(char3_id),
-        .char0_hp(char0_hp), .char1_hp(char1_hp), .char2_hp(char2_hp), .char3_hp(char3_hp),
-        .char0_max_hp(char0_max_hp), .char1_max_hp(char1_max_hp),
-        .char2_max_hp(char2_max_hp), .char3_max_hp(char3_max_hp),
-        .poppy_qty(poppy_qty),
-        .marijuana_qty(marijuana_qty),
-        .key_qty(key_qty),
-        .draft_load_en(draft_load_en),
-        .draft_c0_id(draft_c0_id), .draft_c1_id(draft_c1_id),
-        .draft_c2_id(draft_c2_id), .draft_c3_id(draft_c3_id),
-        .draft_c0_max(draft_c0_max), .draft_c1_max(draft_c1_max),
-        .draft_c2_max(draft_c2_max), .draft_c3_max(draft_c3_max),
-        .hp_update_en(hp_update_en),
-        .target_char_idx(target_char_idx),
-        .new_hp_val(new_hp_val),
+        .load_en(load_en),
+        .load_hero_id(load_hero_id),
+        .load_max_hp(load_max_hp),
+        .hp_we(hp_we),
+        .hp_wdata(hp_wdata),
         .item_consume_en(item_consume_en),
         .consume_item_type(consume_item_type),
         .item_receive_en(item_receive_en),
         .receive_item_type(receive_item_type),
         .receive_amount(receive_amount),
-        .team_all_fainted(team_all_fainted)
+        .hero_id(hero_id),
+        .hero_hp(hero_hp),
+        .hero_max_hp(hero_max_hp),
+        .cnt_totem(cnt_totem),
+        .cnt_poppy(cnt_poppy),
+        .cnt_herb(cnt_herb),
+        .cnt_bread(cnt_bread),
+        .cnt_meat(cnt_meat),
+        .cnt_vial(cnt_vial),
+        .cnt_key(cnt_key)
     );
 
     reg f_past_valid = 1'b0;
     always @(posedge clk) f_past_valid <= 1'b1;
 
-    // L1: Input Contracts (assume)
+    // L1: Input Contracts
     always @(*) begin
-        if (!f_past_valid) begin
+        if (!f_past_valid)
             assume (rst_n == 1'b0);
-        end else begin
+        else
             assume (rst_n == 1'b1);
-        end
-        // Do not update HP beyond character max HP in valid caller contract
-        if (hp_update_en) begin
-            case (target_char_idx)
-                2'd0: assume (new_hp_val <= char0_max_hp);
-                2'd1: assume (new_hp_val <= char1_max_hp);
-                2'd2: assume (new_hp_val <= char2_max_hp);
-                2'd3: assume (new_hp_val <= char3_max_hp);
-            endcase
-        end
-        // Do not draft-load and update HP simultaneously
-        assume (!(draft_load_en && hp_update_en));
     end
 
-    // L3 & L4: Arithmetic Saturation & Behavioral Invariants
+    // L3 & L4: Arithmetic Saturation, Clamping & Behavioral Invariants
     always @(posedge clk) begin
         if (f_past_valid && rst_n) begin
-            // L4: HP never exceeds max HP
-            assert (char0_hp <= char0_max_hp);
-            assert (char1_hp <= char1_max_hp);
-            assert (char2_hp <= char2_max_hp);
-            assert (char3_hp <= char3_max_hp);
+            // L4: Hero HP never exceeds hero_max_hp; Runic keys capped at 3
+            assert (hero_hp <= hero_max_hp);
+            assert (cnt_key <= 2'd3);
 
-            // L4: team_all_fainted equivalence
-            assert (team_all_fainted == ((char0_hp == 8'd0) && (char1_hp == 8'd0) &&
-                                         (char2_hp == 8'd0) && (char3_hp == 8'd0)));
-
-            // L4: draft_load_en resets active_idx_out to 0
-            if ($past(rst_n) && $past(draft_load_en)) begin
-                assert (active_idx_out == 2'd0);
+            // L4: load_en initializes hero_id, hero_max_hp, and full hero_hp
+            if ($past(rst_n) && $past(load_en)) begin
+                assert (hero_id == $past(load_hero_id));
+                assert (hero_max_hp == $past(load_max_hp));
+                assert (hero_hp == $past(load_max_hp));
+                assert (cnt_key == 2'd0);
             end
 
-            // L3: 8-bit Saturation Check on item_receive_en (no wrap-around!)
-            if ($past(rst_n) && $past(item_receive_en) && !$past(item_consume_en)) begin
+            // L3: 8-bit saturation check on receive without simultaneous consume or load
+            if ($past(rst_n) && !$past(load_en) && $past(item_receive_en) && !$past(item_consume_en)) begin
                 if ($past(receive_item_type) == `ITEM_POPPY) begin
-                    if ({1'b0, $past(poppy_qty)} + {1'b0, $past(receive_amount)} >= 9'd255)
-                        assert (poppy_qty == 8'd255);
+                    if ({1'b0, $past(cnt_poppy)} + {1'b0, $past(receive_amount)} >= 9'd255)
+                        assert (cnt_poppy == 8'd255);
                     else
-                        assert (poppy_qty == $past(poppy_qty) + $past(receive_amount));
+                        assert (cnt_poppy == $past(cnt_poppy) + $past(receive_amount));
                 end
-                if ($past(receive_item_type) == `ITEM_MARIJUANA) begin
-                    if ({1'b0, $past(marijuana_qty)} + {1'b0, $past(receive_amount)} >= 9'd255)
-                        assert (marijuana_qty == 8'd255);
+                if ($past(receive_item_type) == `ITEM_HERB) begin
+                    if ({1'b0, $past(cnt_herb)} + {1'b0, $past(receive_amount)} >= 9'd255)
+                        assert (cnt_herb == 8'd255);
                     else
-                        assert (marijuana_qty == $past(marijuana_qty) + $past(receive_amount));
+                        assert (cnt_herb == $past(cnt_herb) + $past(receive_amount));
                 end
                 if ($past(receive_item_type) == `ITEM_KEY) begin
-                    if ({1'b0, $past(key_qty)} + {1'b0, $past(receive_amount)} >= 9'd255)
-                        assert (key_qty == 8'd255);
+                    if ({7'd0, $past(cnt_key)} + {1'b0, $past(receive_amount)} >= 9'd3)
+                        assert (cnt_key == 2'd3);
                     else
-                        assert (key_qty == $past(key_qty) + $past(receive_amount));
+                        assert ({6'd0, cnt_key} == {6'd0, $past(cnt_key)} + $past(receive_amount));
                 end
             end
 
             // L7: Cover key milestones
-            cover (team_all_fainted == 1'b1);
-            cover (key_qty >= 8'd3);
+            cover (hero_hp == 8'd0);
+            cover (cnt_key == 2'd3);
         end
     end
 
