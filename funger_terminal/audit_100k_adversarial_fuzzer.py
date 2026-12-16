@@ -67,6 +67,7 @@ def run_100k_adversarial_audit(total_iterations=100000):
         "illegal_inputs_rejected": 0,
         "zero_resource_traps_handled": 0,
         "boundary_clamp_checks_passed": 0,
+        "coin_flips": 0,
         "render_frame_audits": 0,
         "bad_width_frames": 0,
         "bad_height_frames": 0,
@@ -90,6 +91,14 @@ def run_100k_adversarial_audit(total_iterations=100000):
                     break
 
     dui.atomic_blit = mock_blit
+
+    # The real prompt waits for a key. On Windows isatty() is also true for a console or NUL,
+    # so the audit would hang there. Flip the coin without a player instead (50%).
+    def mock_coin_flip(*_args, **_kwargs):
+        stats["coin_flips"] += 1
+        return random.random() < 0.5
+
+    dui.run_coin_flip_interactive = mock_coin_flip
 
     burst_noise_keys = [
         b'w', b's', b'a', b'd', b'1', b'2', b'3', b'4', b'5', b'6', b'7', b'8', b'9', b'0',
@@ -263,6 +272,7 @@ def run_100k_adversarial_audit(total_iterations=100000):
     print(f"  Illegal Input Probes Deflected: {stats['illegal_inputs_rejected']:,}")
     print(f"  Resource Starvation Injections: {stats['zero_resource_traps_handled']:,}")
     print(f"  Boundary Clamping Checks Pass : {stats['boundary_clamp_checks_passed']:,}")
+    print(f"  Coin Flips Resolved           : {stats['coin_flips']:,}")
     print(f"  Rendered Frame Audits Checked : {stats['render_frame_audits']:,}")
     print(f"  Frames with Invalid Width (!=100)  : {stats['bad_width_frames']}")
     print(f"  Frames with Invalid Height (>35)   : {stats['bad_height_frames']}")
