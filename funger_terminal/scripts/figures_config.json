@@ -1,0 +1,149 @@
+{
+  "figures": [
+    {
+      "id": "WF-1",
+      "title": "Damage ALU — 10 Verified Special Cases",
+      "vcd": "sim/wf1_damage_alu.vcd",
+      "source_label": "tb_wave_damage_alu.v",
+      "window_ns": [0, 100],
+      "tick_ns": 10,
+      "svg_out": "docs/presentation/wf1_alu.svg",
+      "tikz_out": "docs/report/figures/wf1_alu.tex",
+      "signals": [
+        {"signal": "tb_wave_damage_alu.case_id", "label": "case_id", "format": "dec"},
+        {"signal": "tb_wave_damage_alu.dut.p1_base_atk", "label": "p1_base_atk", "format": "dec"},
+        {"signal": "tb_wave_damage_alu.dut.limb_target", "label": "limb_target", "format": "limb"},
+        {"signal": "tb_wave_damage_alu.dut.p1_action", "label": "p1_action", "format": "action"},
+        {"signal": "tb_wave_damage_alu.dut.enemy_disarmed", "label": "enemy_disarmed", "format": "bit"},
+        {"signal": "tb_wave_damage_alu.dut.p2_damage", "label": "dmg_to_enemy", "format": "dec", "highlight": true},
+        {"signal": "tb_wave_damage_alu.dut.p1_damage", "label": "dmg_to_hero", "format": "dec", "highlight": true}
+      ],
+      "callouts": [
+        {"t_ns": 5, "text": "C1 Normal=27"},
+        {"t_ns": 25, "text": "C3 Sat=255"},
+        {"t_ns": 45, "text": "C5 Guard=3"},
+        {"t_ns": 75, "text": "C8 FleeFail=58"}
+      ],
+      "takeaway": "Combinational ALU computes Normal (27), Head (40), Saturation (255), Guard (3), Q8 Disarm (5), Failed Flee (58), and Min Clamp (2) in 0 cycles."
+    },
+    {
+      "id": "WF-2",
+      "title": "32-Clock Hardware LFSR Burst Handshake",
+      "vcd": "sim/funger_architecture.vcd",
+      "source_label": "tb_waveform_trace.v",
+      "window_ns": [875, 1245],
+      "tick_ns": 50,
+      "svg_out": "docs/presentation/wf2_rng.svg",
+      "tikz_out": "docs/report/figures/wf2_rng.tex",
+      "signals": [
+        {"signal": "tb_waveform_trace.dut.u_rng.roll_req", "label": "roll_req", "format": "bit"},
+        {"signal": "tb_waveform_trace.dut.u_rng.roll_busy", "label": "roll_busy (32 clk)", "format": "bit", "highlight": true},
+        {"signal": "tb_waveform_trace.dut.u_rng.burst_cnt", "label": "burst_cnt[4:0]", "format": "dec"},
+        {"signal": "tb_waveform_trace.dut.u_rng.roll_valid", "label": "roll_valid", "format": "bit", "highlight": true},
+        {"signal": "tb_waveform_trace.dut.u_rng.rand_pct", "label": "rand_pct[6:0]", "format": "dec"}
+      ],
+      "callouts": [
+        {"t_ns": 895, "text": "roll_busy rises"},
+        {"t_ns": 1215, "text": "32 clocks done -> roll_valid=1"}
+      ],
+      "takeaway": "Each roll_req triggers an exact 32-clock Galois LFSR burst (895–1215 ns), decorrelating rand_pct to |r1| = 0.004456 < 0.05."
+    },
+    {
+      "id": "WF-3",
+      "title": "One Complete Combat Turn (73 Clocks: Hit + Dodge)",
+      "vcd": "sim/funger_architecture.vcd",
+      "source_label": "tb_waveform_trace.v",
+      "window_ns": [780, 1715],
+      "tick_ns": 100,
+      "svg_out": "docs/presentation/wf3_turn.svg",
+      "tikz_out": "docs/report/figures/wf3_turn.tex",
+      "signals": [
+        {"signal": "tb_waveform_trace.dut.b_state", "label": "b_state[4:0]", "format": "b_state", "highlight": true},
+        {"signal": "tb_waveform_trace.dut.rng_busy", "label": "rng_busy", "format": "bit", "highlight": true},
+        {"signal": "tb_waveform_trace.dut.rng_valid", "label": "rng_valid", "format": "bit"},
+        {"signal": "tb_waveform_trace.dut.enemy_hp", "label": "enemy_hp[7:0]", "format": "dec", "highlight": true},
+        {"signal": "tb_waveform_trace.dut.event_code", "label": "event_code", "format": "event"},
+        {"signal": "tb_waveform_trace.dut.ready", "label": "ready", "format": "bit"}
+      ],
+      "callouts": [
+        {"t_ns": 885, "text": "B_HIT_ROLL"},
+        {"t_ns": 1235, "text": "enemy_hp 95->68 (-27)"},
+        {"t_ns": 1595, "text": "EV_DODGE (52)"},
+        {"t_ns": 1615, "text": "B_MENU (73 clk)"}
+      ],
+      "takeaway": "64 of the 73 clocks (885–1615 ns) are spent inside two 32-clock RNG bursts; torso hit deals 33 - (12 >> 1) = 27 DMG."
+    },
+    {
+      "id": "WF-4",
+      "title": "Four Tactical Stances (Base ATK=33, DEF=21)",
+      "vcd": "sim/wf4_stance.vcd",
+      "source_label": "tb_wave_stance.v",
+      "window_ns": [0, 45],
+      "tick_ns": 5,
+      "svg_out": "docs/presentation/wf4_stance.svg",
+      "tikz_out": "docs/report/figures/wf4_stance.tex",
+      "signals": [
+        {"signal": "tb_wave_stance.dut.clk", "label": "clk", "format": "bit"},
+        {"signal": "tb_wave_stance.dut.stance_cmd_en", "label": "stance_cmd_en", "format": "bit"},
+        {"signal": "tb_wave_stance.dut.curr_stance", "label": "curr_stance", "format": "stance", "highlight": true},
+        {"signal": "tb_wave_stance.dut.eff_atk", "label": "eff_atk", "format": "dec", "highlight": true},
+        {"signal": "tb_wave_stance.dut.eff_def", "label": "eff_def", "format": "dec", "highlight": true},
+        {"signal": "tb_wave_stance.dut.evasion_pct", "label": "evasion_pct", "format": "dec"},
+        {"signal": "tb_wave_stance.dut.turn_regen_hp", "label": "turn_regen_hp", "format": "dec"}
+      ],
+      "callouts": [
+        {"t_ns": 15, "text": "Berserk 41/16"},
+        {"t_ns": 25, "text": "Iron Guard 29/31 +6HP"},
+        {"t_ns": 35, "text": "Agile 35% eva"}
+      ],
+      "takeaway": "Registered stance updates on posedge clk and drives pure bit-shift ATK/DEF modifiers combinationally."
+    },
+    {
+      "id": "WF-5",
+      "title": "Pity Safety Net Key Guarantee (Worst Case: rand_pct = 99)",
+      "vcd": "sim/wf5_pity.vcd",
+      "source_label": "tb_wave_pity.v",
+      "window_ns": [10, 90],
+      "tick_ns": 10,
+      "svg_out": "docs/presentation/wf5_pity.svg",
+      "tikz_out": "docs/report/figures/wf5_pity.tex",
+      "signals": [
+        {"signal": "tb_wave_pity.dut.kills", "label": "kills[3:0]", "format": "dec"},
+        {"signal": "tb_wave_pity.dut.rand_pct", "label": "rand_pct (fail)", "format": "dec"},
+        {"signal": "tb_wave_pity.dut.pity_key", "label": "loot_flags[6] PITY", "format": "bit", "highlight": true},
+        {"signal": "tb_wave_pity.dut.key_gain", "label": "key_gain", "format": "dec"},
+        {"signal": "tb_wave_pity.total_keys", "label": "total_keys[1:0]", "format": "dec", "highlight": true}
+      ],
+      "callouts": [
+        {"t_ns": 35, "text": "Kill 3 -> Key 1"},
+        {"t_ns": 65, "text": "Kill 6 -> Key 2"},
+        {"t_ns": 85, "text": "Kill 8 -> Key 3"}
+      ],
+      "takeaway": "Even when every random loot roll fails (rand_pct=99), deterministic pity guarantees 3 keys once 8 monsters are defeated."
+    },
+    {
+      "id": "WF-6",
+      "title": "One Map Step — Combinational Lookup, Registered Move",
+      "vcd": "sim/funger_architecture.vcd",
+      "source_label": "tb_waveform_trace.v",
+      "window_ns": [165, 265],
+      "tick_ns": 10,
+      "svg_out": "docs/presentation/wf6_map.svg",
+      "tikz_out": "docs/report/figures/wf6_map.tex",
+      "signals": [
+        {"signal": "tb_waveform_trace.dut.key_valid", "label": "key_valid", "format": "bit", "highlight": true},
+        {"signal": "tb_waveform_trace.dut.ready", "label": "ready", "format": "bit", "highlight": true},
+        {"signal": "tb_waveform_trace.dut.pos_x", "label": "pos_x[5:0]", "format": "dec", "highlight": true},
+        {"signal": "tb_waveform_trace.dut.pos_y", "label": "pos_y[4:0]", "format": "dec"},
+        {"signal": "tb_waveform_trace.dut.game_state", "label": "game_state", "format": "gs_state"},
+        {"signal": "tb_waveform_trace.dut.event_code", "label": "event_code", "format": "event"}
+      ],
+      "callouts": [
+        {"t_ns": 170, "text": "key_valid=1"},
+        {"t_ns": 185, "text": "pos_x 2->3"},
+        {"t_ns": 205, "text": "ready=1"}
+      ],
+      "takeaway": "collision_unit computes (y<<5)+(y<<2)+x combinationally; battle_top commits pos_x=3 on the 185 ns clock edge and raises ready at 205 ns."
+    }
+  ]
+}

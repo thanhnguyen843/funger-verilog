@@ -2,9 +2,9 @@ name: Hardware Verification CI/CD
 
 on:
   push:
-    branches: [ "main", "develop", "feature/**", "fix/**", "refactor/**" ]
+    branches: [ "main", "develop", "feat/**", "feature/**", "fix/**", "refactor/**" ]
   pull_request:
-    branches: [ "main", "develop", "feature/**", "fix/**", "refactor/**" ]
+    branches: [ "main", "develop", "feat/**", "feature/**", "fix/**", "refactor/**" ]
 
 jobs:
   verify-hardware:
@@ -37,12 +37,14 @@ jobs:
           for t in rng_unit map_collision encounter_unit loot_unit \
                    damage_alu combat_resolver enemy_unit hero_status_unit sanity_meter_unit \
                    skill_unit character_rom inventory_ram item_unit chest_unit \
-                   full_map_victory dual_mode_top waveform_trace; do
+                   full_map_victory dual_mode_top waveform_trace \
+                   wave_damage_alu wave_stance wave_pity; do
             echo "=== tb_$t"
             trap 'echo "::error::tb_'"$t"' failed"' ERR
             iverilog -Wall -g2012 -Isrc -Isim -o sim/tb_$t.out tb/tb_$t.v src/*.v
             vvp -n sim/tb_$t.out
           done
+          python scripts/vcd_figures.py --self-test
 
       - name: Run End-to-End Test Matrix
         working-directory: funger_terminal

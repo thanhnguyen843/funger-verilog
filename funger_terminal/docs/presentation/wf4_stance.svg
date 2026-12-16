@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 488" width="1200" height="488" role="img" aria-label="Four Tactical Stances (Base ATK=33, DEF=21)">
+  <defs>
+    <pattern id="hatch-x" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="#f3f4f6"/>
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#9ca3af" stroke-width="2.2"/>
+    </pattern>
+  </defs>
+  <rect width="100%" height="100%" fill="#ffffff" rx="6"/>
+  <rect x="0" y="0" width="1200" height="48" fill="#f8fafc" rx="6"/>
+  <line x1="0" y1="48" x2="1200" y2="48" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="18" y="30" fill="#111827" font-family="JetBrains Mono, ui-monospace, monospace" font-size="16" font-weight="700">WF-4 · Four Tactical Stances (Base ATK=33, DEF=21)</text>
+  <text x="1170" y="30" fill="#4b5563" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" text-anchor="end">Generated from VCD · tb_wave_stance.v · 0–45 ns</text>
+  <line x1="215.0" y1="66" x2="215.0" y2="412" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="215.0" y="61" fill="#4b5563" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" text-anchor="middle">0ns</text>
+  <line x1="321.1" y1="66" x2="321.1" y2="412" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="321.1" y="61" fill="#4b5563" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" text-anchor="middle">5ns</text>
+  <line x1="427.2" y1="66" x2="427.2" y2="412" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="427.2" y="61" fill="#4b5563" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" text-anchor="middle">10ns</text>
+  <line x1="533.3" y1="66" x2="533.3" y2="412" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="533.3" y="61" fill="#4b5563" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" text-anchor="middle">15ns</text>
+  <line x1="639.4" y1="66" x2="639.4" y2="412" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="639.4" y="61" fill="#4b5563" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" text-anchor="middle">20ns</text>
+  <line x1="745.6" y1="66" x2="745.6" y2="412" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="745.6" y="61" fill="#4b5563" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" text-anchor="middle">25ns</text>
+  <line x1="851.7" y1="66" x2="851.7" y2="412" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="851.7" y="61" fill="#4b5563" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" text-anchor="middle">30ns</text>
+  <line x1="957.8" y1="66" x2="957.8" y2="412" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="957.8" y="61" fill="#4b5563" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" text-anchor="middle">35ns</text>
+  <line x1="1063.9" y1="66" x2="1063.9" y2="412" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="1063.9" y="61" fill="#4b5563" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" text-anchor="middle">40ns</text>
+  <line x1="1170.0" y1="66" x2="1170.0" y2="412" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="1170.0" y="61" fill="#4b5563" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" text-anchor="middle">45ns</text>
+  <line x1="215" y1="48" x2="215" y2="412" stroke="#cbd5e1" stroke-width="1.2"/>
+  <line x1="533.3" y1="70" x2="533.3" y2="418" stroke="#c83226" stroke-width="1.4" stroke-dasharray="4,3"/>
+  <line x1="745.6" y1="70" x2="745.6" y2="418" stroke="#c83226" stroke-width="1.4" stroke-dasharray="4,3"/>
+  <line x1="957.8" y1="70" x2="957.8" y2="418" stroke="#c83226" stroke-width="1.4" stroke-dasharray="4,3"/>
+  <text x="203" y="105.0" fill="#111827" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" font-weight="600" text-anchor="end">clk</text>
+  <rect x="321.1" y="85" width="106.1" height="30" fill="#f3f4f6"/>
+  <rect x="533.3" y="85" width="106.1" height="30" fill="#f3f4f6"/>
+  <rect x="745.6" y="85" width="106.1" height="30" fill="#f3f4f6"/>
+  <rect x="957.8" y="85" width="106.1" height="30" fill="#f3f4f6"/>
+  <path d="M 215.0,115.0 L 321.1,115.0 L 321.1,85.0 L 427.2,85.0 L 427.2,115.0 L 533.3,115.0 L 533.3,85.0 L 639.4,85.0 L 639.4,115.0 L 745.6,115.0 L 745.6,85.0 L 851.7,85.0 L 851.7,115.0 L 957.8,115.0 L 957.8,85.0 L 1063.9,85.0 L 1063.9,115.0 L 1170.0,115.0" fill="none" stroke="#111827" stroke-width="2.2"/>
+  <rect x="0" y="124" width="1200" height="48" fill="#fafafa"/>
+  <text x="203" y="153.0" fill="#111827" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" font-weight="600" text-anchor="end">stance_cmd_en</text>
+  <rect x="448.4" y="133" width="106.1" height="30" fill="#f3f4f6"/>
+  <rect x="639.4" y="133" width="127.3" height="30" fill="#f3f4f6"/>
+  <rect x="851.7" y="133" width="127.3" height="30" fill="#f3f4f6"/>
+  <path d="M 215.0,163.0 L 448.4,163.0 L 448.4,133.0 L 554.6,133.0 L 554.6,163.0 L 639.4,163.0 L 639.4,133.0 L 766.8,133.0 L 766.8,163.0 L 851.7,163.0 L 851.7,133.0 L 979.0,133.0 L 979.0,163.0 L 1170.0,163.0" fill="none" stroke="#111827" stroke-width="2.2"/>
+  <text x="203" y="201.0" fill="#c83226" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" font-weight="700" text-anchor="end">curr_stance</text>
+  <polygon points="215.0,196.0 219.5,181 316.6,181 321.1,196.0 316.6,211 219.5,211" fill="url(#hatch-x)" stroke="#6b7280" stroke-width="1.6"/>
+  <text x="268.1" y="201.0" fill="#111827" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" font-weight="600" text-anchor="middle">X</text>
+  <polygon points="321.1,196.0 325.6,181 528.8,181 533.3,196.0 528.8,211 325.6,211" fill="#fde8e6" stroke="#c83226" stroke-width="1.6"/>
+  <text x="427.2" y="201.0" fill="#111827" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" font-weight="600" text-anchor="middle">BALANCED</text>
+  <polygon points="533.3,196.0 537.8,181 741.1,181 745.6,196.0 741.1,211 537.8,211" fill="#fde8e6" stroke="#c83226" stroke-width="1.6"/>
+  <text x="639.4" y="201.0" fill="#111827" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" font-weight="600" text-anchor="middle">BERSERK</text>
+  <polygon points="745.6,196.0 750.1,181 953.3,181 957.8,196.0 953.3,211 750.1,211" fill="#fde8e6" stroke="#c83226" stroke-width="1.6"/>
+  <text x="851.7" y="201.0" fill="#111827" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" font-weight="600" text-anchor="middle">IRON_GUARD</text>
+  <polygon points="957.8,196.0 962.3,181 1165.5,181 1170.0,196.0 1165.5,211 962.3,211" fill="#fde8e6" stroke="#c83226" stroke-width="1.6"/>
+  <text x="1063.9" y="201.0" fill="#111827" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" font-weight="600" text-anchor="middle">AGILE</text>
+  <rect x="0" y="220" width="1200" height="48" fill="#fafafa"/>
+  <text x="203" y="249.0" fill="#c83226" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" font-weight="700" text-anchor="end">eff_atk</text>
+  <polygon points="215.0,244.0 219.5,229 316.6,229 321.1,244.0 316.6,259 219.5,259" fill="url(#hatch-x)" stroke="#6b7280" stroke-width="1.6"/>
+  <text x="268.1" y="249.0" fill="#111827" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" font-weight="600" text-anchor="middle">X</text>
+  <polygon points="321.1,244.0 325.6,229 528.8,229 533.3,244.0 528.8,259 325.6,259" fill="#fde8e6" stroke="#c83226" stroke-width="1.6"/>
+  <text x="427.2" y="249.0" fill="#111827" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" font-weight="600" text-anchor="middle">33</text>
+  <polygon points="533.3,244.0 537.8,229 741.1,229 745.6,244.0 741.1,259 537.8,259" fill="#fde8e6" stroke="#c83226" stroke-width="1.6"/>
+  <text x="639.4" y="249.0" fill="#111827" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" font-weight="600" text-anchor="middle">41</text>
+  <polygon points="745.6,244.0 750.1,229 953.3,229 957.8,244.0 953.3,259 750.1,259" fill="#fde8e6" stroke="#c83226" stroke-width="1.6"/>
+  <text x="851.7" y="249.0" fill="#111827" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" font-weight="600" text-anchor="middle">29</text>
+  <polygon points="957.8,244.0 962.3,229 1165.5,229 1170.0,244.0 1165.5,259 962.3,259" fill="#fde8e6" stroke="#c83226" stroke-width="1.6"/>
+  <text x="1063.9" y="249.0" fill="#111827" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" font-weight="600" text-anchor="middle">33</text>
+  <text x="203" y="297.0" fill="#c83226" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" font-weight="700" text-anchor="end">eff_def</text>
+  <polygon points="215.0,292.0 219.5,277 316.6,277 321.1,292.0 316.6,307 219.5,307" fill="url(#hatch-x)" stroke="#6b7280" stroke-width="1.6"/>
+  <text x="268.1" y="297.0" fill="#111827" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" font-weight="600" text-anchor="middle">X</text>
+  <polygon points="321.1,292.0 325.6,277 528.8,277 533.3,292.0 528.8,307 325.6,307" fill="#fde8e6" stroke="#c83226" stroke-width="1.6"/>
+  <text x="427.2" y="297.0" fill="#111827" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" font-weight="600" text-anchor="middle">21</text>
+  <polygon points="533.3,292.0 537.8,277 741.1,277 745.6,292.0 741.1,307 537.8,307" fill="#fde8e6" stroke="#c83226" stroke-width="1.6"/>
+  <text x="639.4" y="297.0" fill="#111827" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" font-weight="600" text-anchor="middle">16</text>
+  <polygon points="745.6,292.0 750.1,277 953.3,277 957.8,292.0 953.3,307 750.1,307" fill="#fde8e6" stroke="#c83226" stroke-width="1.6"/>
+  <text x="851.7" y="297.0" fill="#111827" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" font-weight="600" text-anchor="middle">31</text>
+  <polygon points="957.8,292.0 962.3,277 1165.5,277 1170.0,292.0 1165.5,307 962.3,307" fill="#fde8e6" stroke="#c83226" stroke-width="1.6"/>
+  <text x="1063.9" y="297.0" fill="#111827" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" font-weight="600" text-anchor="middle">21</text>
+  <rect x="0" y="316" width="1200" height="48" fill="#fafafa"/>
+  <text x="203" y="345.0" fill="#111827" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" font-weight="600" text-anchor="end">evasion_pct</text>
+  <polygon points="215.0,340.0 219.5,325 316.6,325 321.1,340.0 316.6,355 219.5,355" fill="url(#hatch-x)" stroke="#6b7280" stroke-width="1.6"/>
+  <text x="268.1" y="345.0" fill="#111827" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" font-weight="600" text-anchor="middle">X</text>
+  <polygon points="321.1,340.0 325.6,325 528.8,325 533.3,340.0 528.8,355 325.6,355" fill="#f3f4f6" stroke="#111827" stroke-width="1.6"/>
+  <text x="427.2" y="345.0" fill="#111827" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" font-weight="600" text-anchor="middle">10</text>
+  <polygon points="533.3,340.0 537.8,325 741.1,325 745.6,340.0 741.1,355 537.8,355" fill="#f3f4f6" stroke="#111827" stroke-width="1.6"/>
+  <text x="639.4" y="345.0" fill="#111827" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" font-weight="600" text-anchor="middle">5</text>
+  <polygon points="745.6,340.0 750.1,325 953.3,325 957.8,340.0 953.3,355 750.1,355" fill="#f3f4f6" stroke="#111827" stroke-width="1.6"/>
+  <text x="851.7" y="345.0" fill="#111827" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" font-weight="600" text-anchor="middle">15</text>
+  <polygon points="957.8,340.0 962.3,325 1165.5,325 1170.0,340.0 1165.5,355 962.3,355" fill="#f3f4f6" stroke="#111827" stroke-width="1.6"/>
+  <text x="1063.9" y="345.0" fill="#111827" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" font-weight="600" text-anchor="middle">35</text>
+  <text x="203" y="393.0" fill="#111827" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" font-weight="600" text-anchor="end">turn_regen_hp</text>
+  <polygon points="215.0,388.0 219.5,373 316.6,373 321.1,388.0 316.6,403 219.5,403" fill="url(#hatch-x)" stroke="#6b7280" stroke-width="1.6"/>
+  <text x="268.1" y="393.0" fill="#111827" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" font-weight="600" text-anchor="middle">X</text>
+  <polygon points="321.1,388.0 325.6,373 741.1,373 745.6,388.0 741.1,403 325.6,403" fill="#f3f4f6" stroke="#111827" stroke-width="1.6"/>
+  <text x="533.3" y="393.0" fill="#111827" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" font-weight="600" text-anchor="middle">0</text>
+  <polygon points="745.6,388.0 750.1,373 953.3,373 957.8,388.0 953.3,403 750.1,403" fill="#f3f4f6" stroke="#111827" stroke-width="1.6"/>
+  <text x="851.7" y="393.0" fill="#111827" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" font-weight="600" text-anchor="middle">6</text>
+  <polygon points="957.8,388.0 962.3,373 1165.5,373 1170.0,388.0 1165.5,403 962.3,403" fill="#f3f4f6" stroke="#111827" stroke-width="1.6"/>
+  <text x="1063.9" y="393.0" fill="#111827" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" font-weight="600" text-anchor="middle">0</text>
+  <text x="215" y="434" fill="#c83226" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" font-weight="700">15ns: Berserk 41/16   |   25ns: Iron Guard 29/31 +6HP   |   35ns: Agile 35% eva</text>
+  <text x="215" y="458" fill="#4b5563" font-family="system-ui, sans-serif" font-size="14" font-weight="600">Registered stance updates on posedge clk and drives pure bit-shift ATK/DEF modifiers combinationally.</text>
+</svg>

@@ -63,7 +63,7 @@ Using the Dual Split-Box **Solo Hero Selector** (`render_solo_select_screen`), p
 
 ---
 
-## 2. Directory Layout (`34` RTL/ROM Modules + `29` Testbenches + `tb/legacy/`)
+## 2. Directory Layout (`34` RTL/ROM Modules + `32` Testbenches + `tb/legacy/`)
 
 ```text
 funger_terminal/
@@ -88,13 +88,13 @@ funger_terminal/
 │   ├── terminal_ui_tasks.vh                # 24-bit TrueColor ANSI renderer include (moved out of src/)
 │   ├── solo_rtl_defs.vh / battle_top_harness.vh
 │   └── tour_moves.txt / golden_solo_run{1,2,3}.{in,log} / diff_golden.py
-├── tb/                                     # 29 Pure Verilog Solo Unit, System & Gallery TBs (+ legacy/)
+├── tb/                                     # 32 Pure Verilog Solo Unit, System, Waveform & Gallery TBs (+ legacy/)
 │   ├── tb_play.v                           # Pure I/O shell instantiating only battle_top
 │   ├── tb_rng_unit.v / tb_map_collision.v / tb_encounter_unit.v / tb_loot_unit.v
 │   ├── tb_damage_alu.v / tb_combat_resolver.v / tb_enemy_unit.v / tb_hero_status_unit.v
 │   ├── tb_sanity_meter_unit.v / tb_skill_unit.v / tb_character_rom.v / tb_inventory_ram.v / tb_item_unit.v / tb_chest_unit.v
 │   ├── tb_full_map_victory.v / tb_dual_mode_top.v / tb_fsm_fuzzer.v / tb_deep_logic_suite.v / tb_adversarial_chaos.v
-│   ├── tb_golden_trace.v / tb_golden_replay.v / tb_waveform_trace.v
+│   ├── tb_golden_trace.v / tb_golden_replay.v / tb_waveform_trace.v / tb_wave_damage_alu.v / tb_wave_stance.v / tb_wave_pity.v
 │   ├── tb_show_characters.v / tb_show_monsters.v / tb_show_monster_states.v / tb_show_events.v / tb_show_models.v / tb_show_victory_lose.v
 │   └── legacy/                             # Archived v1 squad testbenches (not in CI)
 └── *.py                                    # Strictly offline verification, audit & benchmark scripts

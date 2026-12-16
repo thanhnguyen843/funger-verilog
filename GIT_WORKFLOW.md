@@ -23,7 +23,7 @@ This document outlines the standard Git workflow, RTL hygiene invariants, and ve
    - Keep [`PLAY_GAME.bat`](PLAY_GAME.bat) as the **only `.bat` file** in the repository (zero Python at runtime; uses `iverilog -Wall -g2012` + `vvp sim/funger_play.out` + PowerShell raw-key/atomic frame blitter).
    - Python (`*.py` in `funger_terminal/`) must remain strictly offline verification, auditing, linting, or reference helpers.
 4. **Enforce Strict RTL & Solo UI Invariants:**
-   - Across all **34** `funger_terminal/src/*.v` modules and **29** active `funger_terminal/tb/*.v` testbenches: `0` `$random` calls in `src/*.v`, `0` non-power-of-2 `/` or `%`, `0` hierarchical probes in RTL or TB, `0` `initial`/sim-only constructs in RTL, and `0` `iverilog -Wall -g2012` warnings.
+   - Across all **34** `funger_terminal/src/*.v` modules and **32** active `funger_terminal/tb/*.v` testbenches: `0` `$random` calls in `src/*.v`, `0` non-power-of-2 `/` or `%`, `0` hierarchical probes in RTL or TB, `0` `initial`/sim-only constructs in RTL, and `0` `iverilog -Wall -g2012` warnings.
    - Across all Solo Explorer screens: `<= 44` visible rows x exact `100` columns, `0` mid-game `\x1b[2J` clear-screen flashes (allowed only on init/exit), `0` yellow `\033[43m` menu glare, and `0` string truncations.
 5. **Verify locally before pushing.** Pass the full **7-Stage Comprehensive Verification Suite** and Solo/Audit checks (see Step 3).
 6. **Scope your work & keep the repository clean.** Never commit simulation outputs (`*.out`, `*.vcd`, `*.csv`) or scratch/development rule notes (stored outside git in `clone/`).

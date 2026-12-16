@@ -4,7 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Funger Hardware Engine — OOP/Module ZUI Diagram</title>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   :root {
     --bg: #232736;
@@ -265,13 +264,13 @@ const PACKAGES = [
   {
     id: "pkg4", x: 60, y: 960, w: 3280, h: 480,
     tag: "PACKAGE 04 // DO-254 7-GATE VERIFICATION, GOLDEN REPLAY & WAVEFORM",
-    title: "04. Kiểm Chứng 7 Cổng, 14 Unit TBs & GTKWave Capture",
+    title: "04. Kiểm Chứng 7 Cổng, 14 Unit TBs & VCD Waveforms",
     modules: [
       {
         name: "7-Gate Comprehensive Suite", status: "7/7 PASS",
         x: 35, y: 95, w: 1020, h: 280,
-        ports: "+ Stage 1: 34 RTL + 29 TBs 0 err/0 warn · Stage 2: 0 string overflow\n+ Stage 3: Bit-for-bit ALU · Stage 4: 100k LFSR |r1|=0.004456 < 0.05",
-        methods: "Stage 5: 272,514 FSM fuzz checks · Stage 6: 25 deep + 14 unit TBs · Stage 7: 48 chaos checks"
+        ports: "+ Stage 1: 34 RTL + 32 TBs 0 err/0 warn · Yosys: 18,336 generic cells, 1,143 FFs\n+ Stage 3: Bit-for-bit ALU · Stage 4: 100k LFSR |r1|=0.004456 < 0.05",
+        methods: "Stage 5: 272,514 FSM fuzz checks · Stage 6: 25 deep + 14 unit TBs + 3 WF TBs · Stage 7: 48 chaos checks"
       },
       {
         name: "Golden-Trace Replay (§7.3)", status: "3/3 PASS",
@@ -282,7 +281,7 @@ const PACKAGES = [
       {
         name: "Waveform VCD & CI Gate (§9)", status: "CI GREEN",
         x: 2215, y: 95, w: 1025, h: 280,
-        ports: "+ tb_waveform_trace.v → sim/funger_architecture.vcd → gtkwave_solo_rtl.svg\n+ GitHub Actions (.github/workflows/hardware_ci.yml): 7-Gate + 17 TBs + Matrix + Visual + Golden",
+        ports: "+ tb_waveform_trace + 3 WF TBs → vcd_figures.py → wf1..wf6.svg/.tex\n+ GitHub Actions (.github/workflows/hardware_ci.yml): 7-Gate + 20 TBs + Matrix + Visual + Golden",
         methods: "100% Pure Verilog RTL · Zero Python at Runtime · Ready for Final Defense"
       }
     ]
