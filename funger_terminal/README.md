@@ -107,7 +107,7 @@ funger_terminal/
 ## 3. Running & Inspecting the Pure Verilog Project
 
 ### 3.1 Launch Playable Solo Explorer Simulation (Zero Python Required)
-From the repository root (sole `.bat` launcher — configures `cols=100 lines=46`, compiles with `iverilog -Wall -g2012 -I src -I sim`, and runs `vvp sim/funger_play.out` via an inline PowerShell raw-key & atomic `\033[H...\033[K\033[J` frame blitter with `<= 44` rows and `0` mid-game `\x1b[2J` flashes):
+From the repository root (sole `.bat` launcher — configures `cols=102 lines=46` (reopens in `conhost` when Windows Terminal is too small), compiles with `iverilog -Wall -g2012 -I src -I sim`, and runs `vvp sim/funger_play.out` via an inline PowerShell raw-key & atomic `\033[H...\033[K\033[J` frame blitter with `<= 44` rows and `0` mid-game `\x1b[2J` flashes):
 ```bat
 PLAY_GAME.bat
 ```

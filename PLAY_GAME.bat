@@ -1,7 +1,20 @@
 @echo off
 setlocal enabledelayedexpansion
+set "SELF=%~f0"
+rem conhost re-quotes its arguments, so the relaunch command travels in a variable
+set RELAUNCH="%~f0" --conhost
 chcp 65001 >nul
-mode con: cols=100 lines=46
+rem 102 columns: a 100-column frame followed by ESC[K would erase its own last character
+mode con: cols=102 lines=46 >nul 2>&1
+rem Windows Terminal ignores "mode con", so a combat frame (44 rows) scrolls off the top.
+rem When the real window is too small, reopen once in the classic console, which can be resized.
+if /i not "%~1"=="--conhost" (
+    powershell -NoProfile -ExecutionPolicy Bypass -Command "if ([Console]::IsInputRedirected -or [Console]::IsOutputRedirected) { exit 0 }; if ([Console]::WindowHeight -lt 45 -or [Console]::WindowWidth -lt 101) { exit 9 }; exit 0"
+    if !ERRORLEVEL! EQU 9 (
+        start "Fear and Hunger" conhost.exe cmd /c %%RELAUNCH%%
+        exit /b 0
+    )
+)
 reg add HKCU\Console /v VirtualTerminalLevel /t REG_DWORD /d 1 /f >nul 2>&1
 cd /d "%~dp0funger_terminal"
 
@@ -20,7 +33,7 @@ if %ERRORLEVEL% NEQ 0 (
         if exist sim\funger_play.out (
             echo [NOTE] iverilog not in PATH; running pre-compiled RTL binary...
             echo.
-            powershell -NoProfile -ExecutionPolicy Bypass -Command "$s=[IO.File]::ReadAllText('%~f0'); $p=[regex]::Split($s,'(?m)^__PS_HOST_BEGIN__\r?$'); Invoke-Expression $p[1]"
+            powershell -NoProfile -ExecutionPolicy Bypass -Command "$s=[IO.File]::ReadAllText($env:SELF); $p=[regex]::Split($s,'(?m)^__PS_HOST_BEGIN__\r?$'); Invoke-Expression $p[1]"
             pause
             exit /b %ERRORLEVEL%
         )
@@ -78,7 +91,7 @@ if %ERRORLEVEL% NEQ 0 (
 echo [OK] Hardware RTL compiled with 0 errors and 0 warnings!
 echo [*] Launching pure Verilog RTL simulation ^(vvp sim/funger_play.out^)...
 echo.
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$s=[IO.File]::ReadAllText('%~f0'); $p=[regex]::Split($s,'(?m)^__PS_HOST_BEGIN__\r?$'); Invoke-Expression $p[1]"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$s=[IO.File]::ReadAllText($env:SELF); $p=[regex]::Split($s,'(?m)^__PS_HOST_BEGIN__\r?$'); Invoke-Expression $p[1]"
 set "RC=%ERRORLEVEL%"
 
 pause
