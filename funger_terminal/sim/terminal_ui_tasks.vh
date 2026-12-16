@@ -324,11 +324,11 @@
                 4'd2: begin
                     h_name   = "D'ARCE";
                     h_role   = "Holy Paladin";
-                    phys_s   = "+35% Plate Armor";
+                    phys_s   = "+37% Plate Armor";
                     mag_s    = "-20% Conductive";
-                    trait_s  = "Iron Armor (-35% Phys)";
+                    trait_s  = "Iron Armor (-37% Phys)";
                     buff_s   = "Prayer 0% Tox, Break #";
-                    assess_1 = "Supreme tank. Heavy plate reduces physical wounds by 35%,";
+                    assess_1 = "Supreme tank. Heavy plate reduces physical wounds by 37%,";
                     assess_2 = "Holy Smite shatters armor & smashes iron barricades.";
                 end
                 4'd3: begin
@@ -344,10 +344,10 @@
                 4'd4: begin
                     h_name   = "RAGNVALDR";
                     h_role   = "Outlander Berserker";
-                    phys_s   = "+15% Tough Muscle";
+                    phys_s   = "+12% Tough Muscle";
                     mag_s    = "-10% Primal";
                     trait_s  = "Beast Gut (150% MaxTox)";
-                    buff_s   = "Bloodlust <35%, Meat 2x";
+                    buff_s   = "Bloodlust <1/3, Meat 2x";
                     assess_1 = "Unstoppable juggernaut. Tolerates 150% herb toxicity, gets";
                     assess_2 = "+50% ATK when low HP. Bread is half as filling as Meat.";
                 end
@@ -364,7 +364,7 @@
                 4'd6: begin
                     h_name   = "MOONLESS";
                     h_role   = "Cave Direhound";
-                    phys_s   = "+15% Thick Hide";
+                    phys_s   = "+12% Thick Hide";
                     mag_s    = "-25% Primal Fear";
                     trait_s  = "Beast Immune (0% Tox)";
                     buff_s   = "Scent +35% Dodge, Crevice";
@@ -2282,11 +2282,11 @@
                 4'd2: begin
                     h_name    = "D'ARCE";
                     h_role    = "Holy Paladin";
-                    phys_s    = "+35% Plate Armor";
+                    phys_s    = "+37% Plate Armor";
                     mag_s     = "-20% Conductive";
-                    trait_s   = "Iron Armor (-35% Phys)";
+                    trait_s   = "Iron Armor (-37% Phys)";
                     buff_s    = "Prayer 0% Tox, Break #";
-                    assess_1  = "Supreme tank. Heavy plate reduces physical wounds by 35%,";
+                    assess_1  = "Supreme tank. Heavy plate reduces physical wounds by 37%,";
                     assess_2  = "Holy Smite shatters armor & smashes iron barricades.";
                 end
                 4'd3: begin
@@ -2302,10 +2302,10 @@
                 4'd4: begin
                     h_name    = "RAGNVALDR";
                     h_role    = "Outlander Berserker";
-                    phys_s    = "+15% Tough Muscle";
+                    phys_s    = "+12% Tough Muscle";
                     mag_s     = "-10% Primal";
                     trait_s   = "Beast Gut (150% MaxTox)";
-                    buff_s    = "Bloodlust <35%, Meat 2x";
+                    buff_s    = "Bloodlust <1/3, Meat 2x";
                     assess_1  = "Unstoppable juggernaut. Tolerates 150% herb toxicity, gets";
                     assess_2  = "+50% ATK when low HP. Bread is half as filling as Meat.";
                 end
@@ -2322,7 +2322,7 @@
                 4'd6: begin
                     h_name    = "MOONLESS";
                     h_role    = "Ancient Direhound";
-                    phys_s    = "+10% Thick Hide";
+                    phys_s    = "+12% Thick Hide";
                     mag_s     = "Baseline (0%)";
                     trait_s   = "Feral (0% Herb Tox)";
                     buff_s    = "Meat +40 HP, Crawl =";
@@ -2332,7 +2332,7 @@
                 4'd7: begin
                     h_name    = "THE GIRL";
                     h_role    = "Innocent Ward";
-                    phys_s    = "Baseline (0%)";
+                    phys_s    = "+25% Small Frame";
                     mag_s     = "+30% Holy Ward";
                     trait_s   = "Serenity (Dread Immune)";
                     buff_s    = "-10% Tox/turn, Crawl =";
@@ -2342,7 +2342,7 @@
                 4'd8: begin
                     h_name    = "NAS'HRAH";
                     h_role    = "Doom Wizard Head";
-                    phys_s    = "-20% Fragile Skull";
+                    phys_s    = "-25% Fragile Skull";
                     mag_s     = "+35% Arch-Mage";
                     trait_s   = "Undead (0 Hng, 0% Tox)";
                     buff_s    = "No Guard/Herb; Vial +HP";
@@ -2392,14 +2392,14 @@
                 4'd4: case (sk_idx) // Ragnvaldr
                     2'd0: begin sk_label = "WAR AXE";        sk_desc = "-> 14 Mind (or 15 HP) | 48 DMG (+50% Bloodlust)"; end
                     2'd1: begin sk_label = "SPIRIT TOTEM";   sk_desc = "-> 16 Mind | Ancestral Spirit Magic: 32 True DMG"; end
-                    2'd2: begin sk_label = "FERAL ROAR";     sk_desc = "-> 14 Mind | Savage roar cuts enemy ATK by 35%"; end
+                    2'd2: begin sk_label = "FERAL ROAR";     sk_desc = "-> 14 Mind | Savage roar cuts enemy ATK by 37%"; end
                     2'd3: begin sk_label = "DEVOUR FLESH";   sk_desc = "-> +15% Tox| Feast mid-clash: +35 HP, -25 Hunger"; end
                 endcase
                 4'd5: case (sk_idx) // Le'garde
                     2'd0: begin sk_label = "FENCING THRUST"; sk_desc = "-> 12 Mind | Rapier lunge: 38 Phys (+50% Focus)"; end
                     2'd1: begin sk_label = "LEGION LIGHT";   sk_desc = "-> 20 Mind | Solar flare: 35 Magic DMG (anti-Ghost)"; end
                     2'd2: begin sk_label = "TACTICAL FOCUS"; sk_desc = "-> 15 Mind | Aim vital joints (+50% next attack)"; end
-                    2'd3: begin sk_label = "WAR CRY";        sk_desc = "-> 14 Mind | Shatter foe DEF (-35%) & +10 Mind"; end
+                    2'd3: begin sk_label = "WAR CRY";        sk_desc = "-> 14 Mind | Shatter foe DEF (-25%) & +10 Mind"; end
                 endcase
                 4'd6: case (sk_idx) // Moonless
                     2'd0: begin sk_label = "FERAL BITE";     sk_desc = "-> +15 Hng | Rip flesh for 40 Phys DMG (+Bleed)"; end
@@ -3071,8 +3071,8 @@
                             $display("\033[1;30m|  \033[1;31mSTATE  : BLEEDING (-4 HP/turn) [Use Poppy / Vial in ITEM!] \033[1;30m |\033[0m\033[K");
                         else if (has_poison)
                             $display("\033[1;30m|  \033[1;35mSTATE  : NECROTIC POISON (-5 HP/turn) [Use Vial in ITEM!]  \033[1;30m |\033[0m\033[K");
-                        else if (hero_id == 4'd4 && ({1'b0, hero_hp} * 9'd3 <= {1'b0, hero_max}))
-                            $display("\033[1;30m|  \033[1;31mSTATE  : BLOODLUST ACTIVE (+50%% ATK Rage below 35%% HP!)    \033[1;30m |\033[0m\033[K");
+                        else if (hero_id == 4'd4 && ({2'b00, hero_hp} * 10'd3 <= {2'b00, hero_max}))
+                            $display("\033[1;30m|  \033[1;31mSTATE  : BLOODLUST ACTIVE (+50%% ATK Rage below 1/3 HP!)    \033[1;30m |\033[0m\033[K");
                         else
                             $display("\033[1;30m|  \033[90mSTATE  : Standard Readiness - Choose command below         \033[1;30m |\033[0m\033[K");
                     end
